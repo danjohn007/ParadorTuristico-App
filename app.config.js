@@ -115,6 +115,8 @@ module.exports = () => ({
   runtimeVersion: {
     policy: 'appVersion',
   },
+  // EAS Update (canales `preview` y `production` de eas.json), como en ID Gym.
+  updates: EAS_PROJECT_ID ? { url: `https://u.expo.dev/${EAS_PROJECT_ID}` } : undefined,
   extra: {
     router: {},
     /** La API de un build, con `/api/v1` (arriba, `API_RELEASE`). En desarrollo manda src/config/server.ts. */
