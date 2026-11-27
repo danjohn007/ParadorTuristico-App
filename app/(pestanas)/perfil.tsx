@@ -1,6 +1,6 @@
 /**
  * Perfil / Mi cuenta (captura «Perfil / Más»): la cuenta (mis datos, mis
- * pedidos, confirmar el correo, cerrar sesión y borrar la cuenta), el parador
+ * pedidos, mis reservaciones, confirmar el correo, cerrar sesión y borrar la cuenta), el parador
  * elegido y cambiarlo, ubicación y contacto, galería y las redes de `/config`.
  *
  * Sin sesión: un botón para entrar o crear cuenta; lo demás se ve igual.
@@ -17,6 +17,7 @@ import { Boton } from '../../src/components/boton';
 import { Aviso } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
 import {
+  Bed,
   Envelope,
   FacebookLogo,
   Images,
@@ -134,6 +135,7 @@ export default function Perfil() {
           <View style={{ gap: space[2] }}>
             <Fila icono={User} titulo="Mis datos" detalle={[cuenta.full_name, cuenta.phone ? telefono(cuenta.phone) : null].filter(Boolean).join(' · ')} onPress={() => router.push('/cuenta/datos')} />
             <Fila icono={Receipt} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
+            <Fila icono={Bed} titulo="Mis reservaciones" detalle="Hotel" onPress={() => router.push('/reservaciones')} />
           </View>
         ) : null}
 

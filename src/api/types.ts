@@ -278,3 +278,84 @@ export interface NuevoPedido {
   /** uuid v4 por intento de compra: el mismo intento dos veces es el mismo pedido. */
   client_ref?: string;
 }
+
+// ---------------------------------------------------------------------------
+//  Hotel (fase 3, docs/03-API.md §5)
+// ---------------------------------------------------------------------------
+
+/** Una habitación con lo que queda libre para las fechas buscadas. */
+export interface RoomTypeDisponible extends RoomType {
+  /** Cuartos libres en TODAS las noches (manda la más llena). 0 = sin lugar. */
+  available: number;
+  /** Caben las personas buscadas. */
+  fits: boolean;
+  /** Precio por noche × noches. */
+  total_cents: number;
+}
+
+/** `GET /negocios/{uuid}/disponibilidad`. */
+export interface Disponibilidad {
+  /** "2026-12-10": fechas de calendario en hora del centro de México. */
+  check_in: string;
+  check_out: string;
+  nights: number;
+  guests: number;
+  /** `false` = el hotel apagó las reservaciones en línea: mandar a WhatsApp o llamar. */
+  enabled: boolean;
+  room_types: RoomTypeDisponible[];
+}
+
+export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+
+export interface ReservationSummary {
+  uuid: string;
+  /** "RS-1004": el que se dice en recepción. */
+  folio: string;
+  status: ReservationStatus;
+  /** «Por confirmar», «Confirmada», «Hospedado», «Terminada», «Cancelada», «No llegó». */
+  status_label: string;
+  hotel: { uuid: string; name: string; cover_url: string | null };
+  parador: { slug: string; name: string };
+  room_type: { uuid: string; name: string; photo_url: string | null };
+  check_in: string;
+  check_out: string;
+  nights: number;
+  guests: number;
+  total_cents: number;
+  created_at: string;
+  /** Mientras está por venir y no ha llegado el día de la llegada. */
+  can_cancel: boolean;
+}
+
+export interface Reservation extends ReservationSummary {
+  hotel: { uuid: string; name: string; cover_url: string | null; phone: string | null };
+  /** Lo asigna recepción; puede llegar hasta el día de la llegada. */
+  room_number: string | null;
+  price_night_cents: number;
+  payment_method: 'in_store';
+  guest_name: string;
+  guest_email: string | null;
+  guest_phone: string | null;
+  notes: string | null;
+  /** "14:00". */
+  check_in_time: string;
+  check_out_time: string;
+  confirmed_at: string | null;
+  cancelled_at: string | null;
+  cancelled_by: 'customer' | 'staff' | null;
+  cancel_reason: string | null;
+}
+
+/** El cuerpo de `POST /reservaciones`. */
+export interface NuevaReservacion {
+  room_type: string;
+  check_in: string;
+  check_out: string;
+  guests: number;
+  /** 10 dígitos. Obligatorio si la cuenta no tiene teléfono. */
+  phone?: string;
+  /** Hasta 500. */
+  notes?: string;
+  /** uuid v4 por intento: el mismo intento dos veces es la misma reservación. */
+  client_ref?: string;
+}

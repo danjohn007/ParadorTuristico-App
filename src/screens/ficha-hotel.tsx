@@ -3,12 +3,13 @@
  * «Reservar ahora», servicios, check-in y check-out, y las habitaciones con su
  * precio por noche.
  *
- * La reservación en línea (fechas, disponibilidad) llega en la fase 3. Mientras,
- * «Reservar ahora» abre WhatsApp con el mensaje escrito, al número del parador
- * (o al general de `/config` si el parador no tiene). Es un canal real: del
- * otro lado contesta el personal.
+ * «Reservar ahora» lleva a reservar en la app (fase 3): fechas, disponibilidad
+ * y pago en recepción. Si el hotel apagó las reservaciones en línea, esa
+ * pantalla ofrece WhatsApp o llamar; aquí queda «Escribir por WhatsApp» como
+ * segunda opción, al número del parador (o al general de `/config`).
  */
 
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
@@ -20,7 +21,7 @@ import { Boton } from '../components/boton';
 import { Dato, Seccion } from '../components/catalogo';
 import { BotonAtras } from '../components/encabezado';
 import { Aviso } from '../components/estados';
-import { Bed, Clock, Phone, Users, WhatsappLogo } from '../components/iconos';
+import { Bed, Clock, Users, WhatsappLogo } from '../components/iconos';
 import { Imagen } from '../components/imagen';
 import { EstadoAbierto, iconoDeServicio } from '../components/negocio';
 import { Texto } from '../components/texto';
@@ -48,8 +49,11 @@ export function FichaHotel({ negocio, recargar, actualizando }: { negocio: Negoc
   const altoFotos = 260 + insets.top;
 
   const reservar = (habitacion?: RoomType) => {
-    const que = habitacion ? `la ${habitacion.name.toLowerCase()}` : 'una habitación';
-    const mensaje = `Hola, quiero reservar ${que} en el ${negocio.name} del Parador ${negocio.parador.name}. ¿Me pueden dar disponibilidad?`;
+    router.push({ pathname: '/negocio/[uuid]/reservar', params: { uuid: negocio.uuid, ...(habitacion ? { tipo: habitacion.uuid } : {}) } });
+  };
+
+  const escribir = () => {
+    const mensaje = `Hola, quiero reservar una habitación en el ${negocio.name} del Parador ${negocio.parador.name}. ¿Me pueden dar disponibilidad?`;
 
     if (whatsapp) void abrir(enlaceWhatsApp(whatsapp, mensaje), 'WhatsApp');
     else if (tel) void abrir(enlaceTelefono(tel), 'el teléfono');
@@ -59,7 +63,8 @@ export function FichaHotel({ negocio, recargar, actualizando }: { negocio: Negoc
     setFoto(Math.round(e.nativeEvent.contentOffset.x / width));
   };
 
-  const puedeReservar = whatsapp !== null || tel !== null;
+  const puedeReservar = negocio.room_types.length > 0;
+  const hayContacto = whatsapp !== null || tel !== null;
   const columnas = width >= 360 ? 2 : 1;
 
   return (
@@ -94,16 +99,17 @@ export function FichaHotel({ negocio, recargar, actualizando }: { negocio: Negoc
         <View style={{ paddingHorizontal: GUTTER, gap: space[2] }}>
           {puedeReservar ? (
             <>
-              <Boton titulo="Reservar ahora" icono={whatsapp ? WhatsappLogo : Phone} onPress={() => reservar()} />
+              <Boton titulo="Reservar ahora" icono={Bed} onPress={() => reservar()} />
               <Texto variante="chico" tono="muted" centro>
-                {whatsapp
-                  ? 'Te abrimos WhatsApp con el mensaje listo para el personal del hotel. Reservar en la app con fechas llega en la fase 3.'
-                  : 'Te comunicamos con el hotel. Reservar en la app con fechas llega en la fase 3.'}
+                Elige tus fechas y ve qué habitaciones quedan. Pagas al llegar.
               </Texto>
             </>
+          ) : hayContacto ? (
+            <Boton titulo={whatsapp ? 'Reservar por WhatsApp' : 'Llamar para reservar'} icono={WhatsappLogo} onPress={escribir} />
           ) : (
-            <Aviso texto="Reservar en la app llega en la fase 3. Este hotel todavía no tiene WhatsApp ni teléfono registrados." />
+            <Aviso texto="Este hotel todavía no tiene habitaciones en la app ni teléfono registrado." />
           )}
+          {puedeReservar && whatsapp ? <Boton titulo="Preguntar por WhatsApp" icono={WhatsappLogo} variante="texto" onPress={escribir} /> : null}
         </View>
 
         {negocio.amenities.length > 0 ? (
