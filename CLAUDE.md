@@ -45,6 +45,11 @@ Las reglas que no se rompen:
 - Ninguna llave en el repo. Nuestra cuenta de Apple está marcada como spam: antes de mandar algo
   a revisión de Apple, se avisa del riesgo.
 
+## Ramas
+
+Todo va **directo en `desarrollo`**, igual que en el servidor. **No se abren ramas por fase ni
+por tarea** (lo pidió Angel el 2026-11-27). Al terminar, `desarrollo` pasa a `main`.
+
 ## Probar en local
 
 - El servidor: `php -S 0.0.0.0:8098 index.php` desde `ParadorTuristico-WEB/` (8099 es de ID Gym).
