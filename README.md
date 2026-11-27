@@ -43,7 +43,7 @@ eas build -p android --profile preview     # APK instalable, no Expo Go
 ```
 
 - **Servidor:** un build usa `extra.apiUrl` de `app.config.js`, que sale de `API_RELEASE`:
-  `https://idactivos.digital/paradorturistico/v2/api/v1` (pruebas). Si el perfil pone `API_URL`
+  `https://idactivos.digital/parador/api/v1` (pruebas). Si el perfil pone `API_URL`
   en su `env` de `eas.json`, esa gana: así se apuntará `production` cuando exista ese servidor.
   `EXPO_PUBLIC_API_URL`, si está puesta al compilar, gana sobre todo (`src/config/server.ts`).
 - **Proyecto de EAS:** `owner: 'impactos-digitales'`. `eas init` no puede escribir en un

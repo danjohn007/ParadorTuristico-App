@@ -24,7 +24,7 @@ const CARBON = '#1E1F21';
  * Producción todavía no existe. Cuando exista, el perfil `production` de
  * eas.json pone `API_URL` en su `env` y esa gana.
  */
-const API_RELEASE = process.env.API_URL || 'https://idactivos.digital/paradorturistico/v2/api/v1';
+const API_RELEASE = process.env.API_URL || 'https://idactivos.digital/parador/api/v1';
 
 /**
  * El proyecto de EAS. Vacío hasta correr `eas init` (que no lo puede escribir

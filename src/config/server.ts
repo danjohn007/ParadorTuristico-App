@@ -11,7 +11,7 @@
  *   2. En desarrollo, el PHP local en el puerto 8098 (8099 es de ID Gym).
  *   3. En un build de release (el APK de `preview`), `extra.apiUrl` de
  *      app.config.js: hoy el servidor de pruebas,
- *      https://idactivos.digital/paradorturistico/v2/api/v1.
+ *      https://idactivos.digital/parador/api/v1.
  *
  *  ⚠ Cambiar la de release cuesta un build: una app instalada no se reapunta en
  *    caliente.
