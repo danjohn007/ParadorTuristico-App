@@ -30,7 +30,7 @@ const API_RELEASE = process.env.API_URL || 'https://idactivos.digital/parador/ap
  * El proyecto de EAS. Vacío hasta correr `eas init` (que no lo puede escribir
  * solo en un app.config.js): se copia aquí el id que imprime.
  */
-const EAS_PROJECT_ID = '';
+const EAS_PROJECT_ID = '6406e279-85f1-4280-a53d-223f9b8f6c10';
 
 /** La cuenta de Expo de la organización (la misma de ID Gym). */
 const EAS_OWNER = 'impactos-digitales';
