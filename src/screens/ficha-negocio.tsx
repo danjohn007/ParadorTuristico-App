@@ -5,7 +5,8 @@
  *
  * Sin productos (la gasolinera, una tienda sin catálogo) no hay botón de menú
  * ni platillos destacados. El favorito de la captura llega con las cuentas
- * (fase 2): sin cuenta no hay dónde guardarlo.
+ * (fase 2): sin cuenta no hay dónde guardarlo. Si el negocio recibe pedidos y
+ * está abierto, el botón dice «Ver menú y pedir».
  */
 
 import { router } from 'expo-router';
@@ -106,7 +107,7 @@ export function FichaNegocio({ negocio, recargar, actualizando }: { negocio: Neg
             <View style={{ paddingHorizontal: GUTTER, gap: space[2] }}>
               {tieneMenu ? (
                 <Boton
-                  titulo="Ver menú"
+                  titulo={negocio.accepts_orders && negocio.open_now ? 'Ver menú y pedir' : 'Ver menú'}
                   icono={ForkKnife}
                   onPress={() => router.push({ pathname: '/negocio/[uuid]/menu', params: { uuid: negocio.uuid } })}
                 />

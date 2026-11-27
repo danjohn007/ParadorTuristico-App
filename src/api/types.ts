@@ -163,6 +163,12 @@ export interface Negocio extends BusinessSummary {
   /** "14:00", solo el hotel. */
   check_in: string | null;
   check_out: string | null;
+  /**
+   * Lleva pedidos a la habitación: true solo si el negocio lo hace Y su
+   * parador tiene hotel. Opcional: un servidor anterior no lo manda, y sin él
+   * solo se ofrece «Para recoger».
+   */
+  accepts_room_delivery?: boolean;
 }
 
 /** `GET /paradores/{slug}/galeria` (cada álbum). Solo salen los álbumes con fotos. */
@@ -170,4 +176,105 @@ export interface Album {
   key: string;
   name: string;
   photos: (Photo & { business: string | null })[];
+}
+
+// ---------------------------------------------------------------------------
+//  Cuenta del cliente (fase 2, docs/03-API.md §3)
+// ---------------------------------------------------------------------------
+
+export interface Account {
+  uuid: string;
+  full_name: string;
+  email: string;
+  /** 10 dígitos. */
+  phone: string | null;
+  email_verified: boolean;
+  /** `false` = entró con Google o Apple. */
+  has_password: boolean;
+  /** Slug del último parador que eligió. */
+  home_parador: string | null;
+}
+
+export interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  /** Segundos. */
+  expires_in: number;
+}
+
+/** Lo que contestan `register`, `login`, `social` y `refresh`. */
+export interface Session {
+  account: Account;
+  tokens: Tokens;
+  needs_email_verification: boolean;
+}
+
+/** `POST /auth/check-email`. */
+export interface CheckEmail {
+  exists: boolean;
+  next: 'login' | 'register';
+}
+
+// ---------------------------------------------------------------------------
+//  Pedidos (fase 2, docs/03-API.md §4)
+// ---------------------------------------------------------------------------
+
+export type OrderStatus = 'received' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+
+export type Fulfillment = 'pickup' | 'room';
+
+export interface OrderSummary {
+  uuid: string;
+  /** "PD-1005": el que se dice en el mostrador. */
+  folio: string;
+  status: OrderStatus;
+  /** «Recibido», «En preparación», «Listo», «Entregado», «Cancelado». */
+  status_label: string;
+  business: { uuid: string; name: string; cover_url: string | null };
+  parador: { slug: string; name: string };
+  fulfillment: Fulfillment;
+  room_number: string | null;
+  total_cents: number;
+  /** ISO 8601 en UTC. */
+  created_at: string;
+  estimated_ready_at: string | null;
+  /** Solo mientras está «received». */
+  can_cancel: boolean;
+}
+
+export interface OrderItem {
+  name: string;
+  quantity: number;
+  unit_price_cents: number;
+  line_total_cents: number;
+  notes: string | null;
+}
+
+export interface Order extends OrderSummary {
+  notes: string | null;
+  items: OrderItem[];
+  subtotal_cents: number;
+  payment_method: 'in_store';
+  business_phone: string | null;
+  preparing_at: string | null;
+  ready_at: string | null;
+  delivered_at: string | null;
+  cancelled_at: string | null;
+  cancelled_by: 'customer' | 'staff' | null;
+  /** El negocio siempre da motivo. */
+  cancel_reason: string | null;
+}
+
+/** El cuerpo de `POST /pedidos`. */
+export interface NuevoPedido {
+  business: string;
+  /** 1–30 líneas; `quantity` de 1 a 20; `notes` hasta 200. */
+  items: { product: string; quantity: number; notes?: string }[];
+  fulfillment?: Fulfillment;
+  /** Obligatorio con `'room'`. */
+  room_number?: string;
+  /** Hasta 500. */
+  notes?: string;
+  /** uuid v4 por intento de compra: el mismo intento dos veces es el mismo pedido. */
+  client_ref?: string;
 }

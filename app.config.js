@@ -83,6 +83,9 @@ module.exports = () => ({
     'expo-router',
     'expo-secure-store',
     'expo-font',
+    // Avisos de los pedidos (src/cuenta/push.ts). Sin `EAS_PROJECT_ID` no hay
+    // token de push: la app no registra nada y sigue funcionando.
+    ['expo-notifications', { color: ROJO, defaultChannel: 'default' }],
     /*
       El splash nativo: carbón con el logotipo en blanco. Encima se monta la
       portada con la foto del parador (src/components/portada.tsx), del mismo

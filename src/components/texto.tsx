@@ -22,13 +22,15 @@ const VARIANTES: Record<Variante, TextStyle> = {
   etiqueta: { fontFamily: fonts.semibold, fontSize: size.xs, lineHeight: size.xs * 1.4, letterSpacing: 1, textTransform: 'uppercase' },
 };
 
-export type Tono = 'ink' | 'muted' | 'primary' | 'onPrimary';
+export type Tono = 'ink' | 'muted' | 'primary' | 'onPrimary' | 'danger' | 'success';
 
 const TONOS: Record<Tono, keyof Colors> = {
   ink: 'ink',
   muted: 'muted',
   primary: 'primary',
   onPrimary: 'onPrimary',
+  danger: 'danger',
+  success: 'success',
 };
 
 interface Props extends Omit<TextProps, 'style'> {

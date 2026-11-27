@@ -1,6 +1,6 @@
 /**
- * Raíz de la app: letras, splash, el parador elegido, la pila de navegación y
- * la portada.
+ * Raíz de la app: letras, splash, el parador elegido, la sesión, el carrito,
+ * la pila de navegación y la portada.
  *
  * Las pantallas del catálogo (directorio, ficha, menú, ubicación, galería) se
  * abren en esta pila, encima de las pestañas, con su flecha para regresar.
@@ -23,6 +23,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '../src/components/boton';
 import { Portada } from '../src/components/portada';
+import { CarritoProvider } from '../src/carrito/contexto';
+import { SesionProvider } from '../src/cuenta/sesion';
 import { ParadorProvider } from '../src/parador/contexto';
 import { Texto } from '../src/components/texto';
 import { colors, GUTTER, space } from '../src/theme';
@@ -51,12 +53,17 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ParadorProvider>
-        <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-          <Stack.Screen name="(pestanas)" />
-          <Stack.Screen name="elegir-parador" options={{ gestureEnabled: false }} />
-        </Stack>
-        <Portada />
+        {/* Dentro del parador: la sesión guarda en la cuenta el parador elegido. */}
+        <SesionProvider>
+          <CarritoProvider>
+            <StatusBar style="dark" />
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+              <Stack.Screen name="(pestanas)" />
+              <Stack.Screen name="elegir-parador" options={{ gestureEnabled: false }} />
+            </Stack>
+            <Portada />
+          </CarritoProvider>
+        </SesionProvider>
       </ParadorProvider>
     </SafeAreaProvider>
   );

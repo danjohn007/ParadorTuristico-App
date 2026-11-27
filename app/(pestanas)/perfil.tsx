@@ -1,21 +1,44 @@
 /**
- * Perfil (captura «Perfil / Más»). La cuenta del cliente llega en la fase 2;
- * por ahora: el parador elegido y cambiarlo, ubicación y contacto, galería y
- * las redes de `/config`.
+ * Perfil / Mi cuenta (captura «Perfil / Más»): la cuenta (mis datos, mis
+ * pedidos, confirmar el correo, cerrar sesión y borrar la cuenta), el parador
+ * elegido y cambiarlo, ubicación y contacto, galería y las redes de `/config`.
+ *
+ * Sin sesión: un botón para entrar o crear cuenta; lo demás se ve igual.
+ * «Borrar mi cuenta» lo exigen las tiendas (`DELETE /me`).
  */
 
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import type { ApiError } from '../../src/api/client';
 import { Boton } from '../../src/components/boton';
+import { Aviso } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
-import { FacebookLogo, Images, InstagramLogo, MapPin, Phone, Swap, TiktokLogo, User, WhatsappLogo } from '../../src/components/iconos';
+import {
+  Envelope,
+  FacebookLogo,
+  Images,
+  InstagramLogo,
+  MapPin,
+  Phone,
+  Receipt,
+  SignIn,
+  SignOut,
+  Swap,
+  TiktokLogo,
+  Trash,
+  User,
+  WhatsappLogo,
+} from '../../src/components/iconos';
 import type { Icon } from '../../src/components/iconos';
 import { Imagen } from '../../src/components/imagen';
 import { Texto } from '../../src/components/texto';
+import { useSesion } from '../../src/cuenta/sesion';
 import { abrir } from '../../src/lib/abrir';
 import { useBarraClara } from '../../src/lib/barraClara';
+import { confirmar } from '../../src/lib/confirmar';
 import { enlaceTelefono, enlaceWhatsApp, telefono } from '../../src/lib/formato';
 import { useConfig, useParador } from '../../src/parador/contexto';
 import { colors, GUTTER, radius, space } from '../../src/theme';
@@ -23,8 +46,14 @@ import { colors, GUTTER, radius, space } from '../../src/theme';
 export default function Perfil() {
   const parador = useParador();
   const config = useConfig();
+  const sesion = useSesion();
+  const cuenta = sesion.cuenta;
   const p = parador.data;
   const c = config.data;
+  const [saliendo, setSaliendo] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [borrada, setBorrada] = useState(false);
   useBarraClara();
 
   const redes: { icono: Icon; titulo: string; url: string }[] = [];
@@ -35,6 +64,35 @@ export default function Perfil() {
   const whatsapp = c?.whatsapp ?? null;
   const tel = c?.phone ?? null;
 
+  const cerrarSesion = async () => {
+    if (!(await confirmar('¿Cerrar sesión?', 'Tu carrito se queda en este teléfono. Para pedir, vuelves a entrar.', 'Cerrar sesión'))) return;
+    setSaliendo(true);
+    await sesion.cerrar();
+    setSaliendo(false);
+  };
+
+  const borrarCuenta = async () => {
+    setError(null);
+    const si = await confirmar(
+      '¿Borrar tu cuenta?',
+      'Se borran tu nombre, tu correo y tu teléfono, y se cierra tu sesión en todos tus teléfonos. Los pedidos que hiciste se quedan en los negocios, sin tu nombre. Esto no se puede deshacer.',
+      'Borrar mi cuenta',
+      true,
+    );
+    if (!si) return;
+
+    setBorrando(true);
+
+    try {
+      await sesion.borrar();
+      setBorrada(true);
+    } catch (e) {
+      setError(`No pudimos borrar tu cuenta. ${(e as ApiError).message}`);
+    } finally {
+      setBorrando(false);
+    }
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: colors.primary }}>
@@ -43,17 +101,42 @@ export default function Perfil() {
             <User size={34} weight="fill" color={colors.primary} />
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Texto variante="titulo" tono="onPrimary" accessibilityRole="header">
-              Mi cuenta
+            <Texto variante="titulo" tono="onPrimary" accessibilityRole="header" numberOfLines={2}>
+              {cuenta ? cuenta.full_name : 'Mi cuenta'}
             </Texto>
-            <Texto variante="chico" tono="onPrimary">
-              Crear tu cuenta, tus pedidos y tus reservaciones llegan en la fase 2.
+            <Texto variante="chico" tono="onPrimary" numberOfLines={1}>
+              {cuenta ? cuenta.email : sesion.cargando ? 'Cargando…' : 'Entra para pedir y seguir tus pedidos.'}
             </Texto>
           </View>
         </View>
       </SafeAreaView>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[6], paddingBottom: space[8], gap: space[6] }}>
+        {borrada && !cuenta ? <Aviso titulo="Borramos tu cuenta" texto="Quitamos tu nombre, tu correo y tu teléfono, y cerramos tu sesión. Gracias por usar la app." /> : null}
+
+        {!cuenta && !sesion.cargando ? (
+          sesion.sinConexion ? (
+            <Aviso texto="No pudimos revisar tu cuenta: sin conexión. Tu sesión sigue guardada.">
+              <Boton titulo="Reintentar" variante="borde" onPress={() => void sesion.recargar().catch(() => undefined)} />
+            </Aviso>
+          ) : (
+            <Boton titulo="Entrar o crear cuenta" icono={SignIn} onPress={() => router.push('/cuenta/entrar')} />
+          )
+        ) : null}
+
+        {cuenta && !cuenta.email_verified ? (
+          <Aviso titulo="Confirma tu correo" texto={`Te mandamos un código a ${cuenta.email}. Por ahí recuperas tu contraseña si la olvidas.`}>
+            <Boton titulo="Confirmar mi correo" icono={Envelope} variante="borde" onPress={() => router.push('/cuenta/verificar')} />
+          </Aviso>
+        ) : null}
+
+        {cuenta ? (
+          <View style={{ gap: space[2] }}>
+            <Fila icono={User} titulo="Mis datos" detalle={[cuenta.full_name, cuenta.phone ? telefono(cuenta.phone) : null].filter(Boolean).join(' · ')} onPress={() => router.push('/cuenta/datos')} />
+            <Fila icono={Receipt} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
+          </View>
+        ) : null}
+
         <View style={{ gap: space[3] }}>
           <Texto variante="etiqueta" tono="muted">
             Tu parador
@@ -89,6 +172,14 @@ export default function Perfil() {
             {redes.map((r) => (
               <Fila key={r.titulo} icono={r.icono} titulo={r.titulo} onPress={() => void abrir(r.url, r.titulo)} />
             ))}
+          </View>
+        ) : null}
+
+        {cuenta ? (
+          <View style={{ gap: space[2], paddingTop: space[2] }}>
+            {error ? <Aviso tono="error" texto={error} /> : null}
+            <Boton titulo="Cerrar sesión" icono={SignOut} variante="texto" cargando={saliendo} onPress={() => void cerrarSesion()} />
+            <Boton titulo="Borrar mi cuenta" icono={Trash} variante="texto" peligro cargando={borrando} onPress={() => void borrarCuenta()} />
           </View>
         ) : null}
       </ScrollView>

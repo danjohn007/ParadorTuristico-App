@@ -4,9 +4,10 @@
  * destacados.
  *
  * «Ver directorio» y «Reservar hotel» ya llevan a su pantalla (en esta fase el
- * hotel se ve y se reserva por WhatsApp). «Hacer pedido» y «Mis puntos» todavía
- * no existen: al tocarlos se dice en qué fase llegan. El banner de promociones
- * llega con ellas (fase 5).
+ * hotel se ve y se reserva por WhatsApp). «Hacer pedido» abre el directorio
+ * con solo los negocios que reciben pedidos (fase 2). «Mis puntos» todavía no
+ * existe: al tocarlo se dice en qué fase llega. El banner de promociones llega
+ * con los puntos (fase 5).
  */
 
 import { router } from 'expo-router';
@@ -123,7 +124,14 @@ function Contenido({
         }
       },
     },
-    { titulo: 'Hacer pedido', icono: ShoppingCart, onPress: () => setAviso('«Hacer pedido» llega en la fase 2. Por ahora puedes ver los menús en el directorio.') },
+    {
+      titulo: 'Hacer pedido',
+      icono: ShoppingCart,
+      onPress: () => {
+        setAviso(null);
+        router.push({ pathname: '/directorio', params: { pedidos: '1' } });
+      },
+    },
     {
       titulo: 'Ver directorio',
       icono: Storefront,

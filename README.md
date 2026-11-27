@@ -4,10 +4,24 @@ La app del **Parador Turístico San Pedro** (Expo SDK 54, expo-router, TypeScrip
 paradores. El plan y el servidor viven en el repo `ParadorTuristico-WEB`: el plan en
 `ParadorTuristico-WEB/docs/00-PLAN.md` y las fases en `09-FASES.md`.
 
-Hoy está en la **fase 1** (catálogo): elegir parador, Inicio con negocios destacados,
-Directorio, ficha de negocio con menú, Hotel (se reserva por WhatsApp), Mapa y ubicación,
-Galería y Perfil. Todo sale de la API pública (`ParadorTuristico-WEB/docs/03-API.md`); los tipos
-están en `src/api/types.ts` y una función por endpoint en `src/api/catalogo.ts`.
+Hoy está en la **fase 2** (pedidos), sobre la 1 (catálogo):
+
+- **Catálogo:** elegir parador, Inicio con negocios destacados, Directorio, ficha de negocio con
+  menú, Hotel (se reserva por WhatsApp), Mapa y ubicación, Galería.
+- **Cuenta** (`app/cuenta/`, `src/cuenta/sesion.tsx`): entrar o crear cuenta con correo y
+  contraseña, recuperar la contraseña, confirmar el correo con el código de 6 dígitos, mis datos,
+  cerrar sesión y borrar la cuenta. Sesión en SecureStore. Sin Google ni Apple todavía.
+- **Pedir:** + y − en el menú de un negocio abierto que recibe pedidos; el carrito es de un solo
+  negocio y se guarda en el teléfono (`src/carrito/contexto.tsx`, AsyncStorage). «Tu pedido»
+  (`app/carrito.tsx`): para recoger o a la habitación, notas, pago en el negocio.
+- **Pedidos:** la pestaña con el carrito pendiente y mis pedidos; el detalle con el folio, los
+  pasos del estado (se vuelve a pedir cada 20 s) y «Cancelar».
+- **Avisos push** (`src/cuenta/push.ts`): solo en un build con `EAS_PROJECT_ID`; en Expo Go, en
+  la web o sin proyecto de EAS no se registra nada.
+
+Todo sale de la API (`ParadorTuristico-WEB/docs/03-API.md`); los tipos están en
+`src/api/types.ts` y una función por endpoint en `src/api/catalogo.ts`, `cuenta.ts` y
+`pedidos.ts`.
 
 ## Probar en local
 
@@ -68,7 +82,10 @@ La web no es producto; solo sirve para ver las pantallas sin teléfono:
 WEB=1 npx expo start --web     # o: WEB=1 npx expo export -p web --output-dir dist
 ```
 
-La app guarda el parador elegido en `localStorage` (`sanpedro.parador`). Chrome sin ventana no
+La app guarda el parador elegido en `localStorage` (`sanpedro.parador`), y en la web también la
+sesión y el carrito (`sanpedro.carrito`). Para pedir, el negocio tiene que estar abierto en hora
+de México; los códigos de 6 dígitos del servidor local se escriben en
+`ParadorTuristico-WEB/storage/logs/correos-<fecha>.log`. Chrome sin ventana no
 baja de 500 px de ancho: para ver 390 px usa `Emulation.setDeviceMetricsOverride` por DevTools
 o mete la página en un `<iframe width=390>`.
 

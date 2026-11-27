@@ -6,18 +6,13 @@
  * una foto (ficha de negocio, hotel).
  */
 
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
+import { regresar } from '../lib/regresar';
 import { colors, fonts, GUTTER, radius, space, TOUCH } from '../theme';
 import { CaretLeft } from './iconos';
 import { Texto } from './texto';
-
-function regresar() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/');
-}
 
 export function BotonAtras({ sobreFoto, style }: { sobreFoto?: boolean; style?: StyleProp<ViewStyle> }) {
   return (

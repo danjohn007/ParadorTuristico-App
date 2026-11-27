@@ -61,13 +61,33 @@ export function ErrorCarga({ error, onReintentar, extra }: { error: ApiError; on
   );
 }
 
-/** El recuadro gris con un aviso corto: «“Hacer pedido” llega en la fase 2». */
-export function Aviso({ texto }: { texto: string }) {
+/**
+ * El recuadro con un aviso corto: «“Puntos” llega en la fase 5», «Tu pedido no
+ * se mandó». `error` lleva borde rojo y el texto en tinta, a la izquierda, para
+ * que se lea como algo que hay que atender; lo que va en `children` (un botón)
+ * queda debajo.
+ */
+export function Aviso({ texto, tono = 'info', titulo, children }: { texto: string; tono?: 'info' | 'error'; titulo?: string; children?: ReactNode }) {
+  const error = tono === 'error';
+
   return (
-    <View accessibilityLiveRegion="polite" style={{ padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>
-      <Texto variante="chico" tono="muted" centro>
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole={error ? 'alert' : undefined}
+      style={{
+        padding: space[4],
+        gap: space[2],
+        borderRadius: radius.card,
+        backgroundColor: error ? colors.bg : colors.surface,
+        borderWidth: error ? 1.5 : 0,
+        borderColor: colors.danger,
+      }}
+    >
+      {titulo ? <Texto variante="cuerpoFuerte" tono={error ? 'danger' : 'ink'}>{titulo}</Texto> : null}
+      <Texto variante="chico" tono={error ? 'ink' : 'muted'} centro={!error && !titulo}>
         {texto}
       </Texto>
+      {children}
     </View>
   );
 }

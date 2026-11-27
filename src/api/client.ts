@@ -11,8 +11,8 @@
  * El sobre `{ ok, data, meta, error }`, `POST /auth/refresh` y la cabecera
  * `X-HTTP-Method-Override` son los del núcleo de ID Gym, que ParadorTuristico-WEB
  * copia en la fase 0. El contrato es ParadorTuristico-WEB/docs/03-API.md; los
- * tipos están en ./types.ts y una función por endpoint en ./catalogo.ts. Los
- * tokens se quedan listos para las cuentas de cliente de la fase 2.
+ * tipos están en ./types.ts y una función por endpoint en ./catalogo.ts,
+ * ./cuenta.ts y ./pedidos.ts.
  */
 
 import { API_BASE_URL, APP_VERSION } from '../config/server';
@@ -94,9 +94,14 @@ export function hasSession(): boolean {
   return accessToken !== null;
 }
 
+/** Para `POST /auth/logout`, que revoca este refresh token y no los de otros teléfonos. */
+export function currentRefreshToken(): string | null {
+  return refreshToken;
+}
+
 /**
- * Qué hacer cuando la sesión muere sin arreglo posible. Lo pondrá el proveedor
- * de sesión (fase 2). Vive aquí como callback para que este archivo no dependa
+ * Qué hacer cuando la sesión muere sin arreglo posible. Lo pone el proveedor
+ * de sesión (src/cuenta/sesion.tsx). Vive aquí como callback para que este archivo no dependa
  * de React ni del router.
  */
 let onSessionExpired: (() => void) | null = null;
