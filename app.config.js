@@ -4,8 +4,10 @@
  *
  *     npx expo start
  *     WEB=1 npx expo export -p web     (solo para revisar en la computadora)
+ *     eas build -p android --profile preview      (el APK de pruebas)
  *
  * ⚠ La dirección del servidor NO vive aquí en desarrollo: ver src/config/server.ts.
+ *   Aquí solo está la de un build (`API_RELEASE`).
  */
 
 const pkg = require('./package.json');
@@ -14,9 +16,29 @@ const pkg = require('./package.json');
 const ROJO = '#DD0613';
 const CARBON = '#1E1F21';
 
+/**
+ * La API que usa un build (el APK de `preview`, y un `eas update`): el servidor
+ * de pruebas de docs/00-PLAN.md §6. En desarrollo no se usa: manda
+ * src/config/server.ts (el PHP local en el puerto 8098).
+ *
+ * Producción todavía no existe. Cuando exista, el perfil `production` de
+ * eas.json pone `API_URL` en su `env` y esa gana.
+ */
+const API_RELEASE = process.env.API_URL || 'https://idactivos.digital/paradorturistico/v2/api/v1';
+
+/**
+ * El proyecto de EAS. Vacío hasta correr `eas init` (que no lo puede escribir
+ * solo en un app.config.js): se copia aquí el id que imprime.
+ */
+const EAS_PROJECT_ID = '';
+
+/** La cuenta de Expo de la organización (la misma de ID Gym). */
+const EAS_OWNER = 'impactos-digitales';
+
 module.exports = () => ({
   name: 'San Pedro',
   slug: 'parador-san-pedro',
+  owner: EAS_OWNER,
   scheme: 'paradorsanpedro',
   version: pkg.version,
   // `eas update` exporta todas las plataformas declaradas, y la web no es
@@ -43,10 +65,16 @@ module.exports = () => ({
   android: {
     package: 'digital.idactivos.paradorsanpedro',
     softwareKeyboardLayoutMode: 'resize',
+    // El emblema ocupa el 52 % del lienzo: cabe en el círculo seguro (66 %) de
+    // cualquier máscara de Android, sobre blanco como el ícono de iOS.
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
       backgroundColor: '#FFFFFF',
     },
+    // Sin `usesCleartextTraffic`: el APK habla solo HTTPS con el servidor de
+    // pruebas. En desarrollo (Expo Go, o un build de desarrollo, cuyo
+    // AndroidManifest de debug ya lo permite) el http al PHP local funciona sin
+    // tocar nada. Un APK de release contra un PHP local por http NO funciona.
   },
   web: {
     favicon: './assets/favicon.png',
@@ -86,11 +114,8 @@ module.exports = () => ({
   },
   extra: {
     router: {},
-    /**
-     * La API del servidor de pruebas o de producción, con `/api/v1`. Vacía
-     * mientras no exista (docs/00-PLAN.md §6). Solo la usa un build de release;
-     * en desarrollo manda src/config/server.ts.
-     */
-    apiUrl: '',
+    /** La API de un build, con `/api/v1` (arriba, `API_RELEASE`). En desarrollo manda src/config/server.ts. */
+    apiUrl: API_RELEASE,
+    ...(EAS_PROJECT_ID ? { eas: { projectId: EAS_PROJECT_ID } } : {}),
   },
 });

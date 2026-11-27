@@ -27,6 +27,10 @@ export const colors = {
   border: '#E6E6E6',
   /** Velo sobre las fotos para que el texto blanco se lea. */
   velo: 'rgba(30, 31, 33, 0.55)',
+  /** Fondo del contador de fotos sobre una foto. */
+  veloFuerte: 'rgba(30, 31, 33, 0.7)',
+  /** Botones y etiquetas blancos encima de una foto (la flecha de regresar). */
+  blancoSobreFoto: 'rgba(255, 255, 255, 0.94)',
   // Solo para estados (Confirmada, En preparación, Cancelada). Fase 2.
   success: '#15803D',
   warning: '#B45309',

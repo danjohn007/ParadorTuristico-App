@@ -1,5 +1,9 @@
 /**
- * Raíz de la app: letras, splash, la pila de navegación y la portada.
+ * Raíz de la app: letras, splash, el parador elegido, la pila de navegación y
+ * la portada.
+ *
+ * Las pantallas del catálogo (directorio, ficha, menú, ubicación, galería) se
+ * abren en esta pila, encima de las pestañas, con su flecha para regresar.
  *
  * El splash nativo se queda hasta que Montserrat cargó; en ese momento ya está
  * montada la portada encima, con el mismo fondo carbón.
@@ -19,6 +23,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { Boton } from '../src/components/boton';
 import { Portada } from '../src/components/portada';
+import { ParadorProvider } from '../src/parador/contexto';
 import { Texto } from '../src/components/texto';
 import { colors, GUTTER, space } from '../src/theme';
 
@@ -45,11 +50,14 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Screen name="(pestanas)" />
-      </Stack>
-      <Portada />
+      <ParadorProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+          <Stack.Screen name="(pestanas)" />
+          <Stack.Screen name="elegir-parador" options={{ gestureEnabled: false }} />
+        </Stack>
+        <Portada />
+      </ParadorProvider>
     </SafeAreaProvider>
   );
 }

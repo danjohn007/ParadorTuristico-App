@@ -9,7 +9,9 @@
  *      (`EXPO_PUBLIC_API_URL=http://192.168.1.20:8098/api/v1`) o el modo de
  *      desarrollo contra el servidor de pruebas.
  *   2. En desarrollo, el PHP local en el puerto 8098 (8099 es de ID Gym).
- *   3. En un build de release, `extra.apiUrl` de app.config.js.
+ *   3. En un build de release (el APK de `preview`), `extra.apiUrl` de
+ *      app.config.js: hoy el servidor de pruebas,
+ *      https://idactivos.digital/paradorturistico/v2/api/v1.
  *
  *  ⚠ Cambiar la de release cuesta un build: una app instalada no se reapunta en
  *    caliente.
@@ -58,5 +60,28 @@ function resolveApi(): string {
 
 /** La API sin diagonal al final: `http://127.0.0.1:8098/api/v1`. Vacía si no hay servidor configurado. */
 export const API_BASE_URL = resolveApi();
+
+/** `http://192.168.1.20:8098` de `http://192.168.1.20:8098/api/v1`. */
+const ORIGEN_API = API_BASE_URL.match(/^https?:\/\/[^/]+/)?.[0] ?? '';
+
+const LOCAL = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(?=\/)/;
+
+/**
+ * La URL de una imagen que manda la API, lista para pintar.
+ *
+ * El servidor arma las URL con su `app.url`. En local eso suele ser
+ * `http://127.0.0.1:8098`, que en el celular es el propio teléfono: en
+ * desarrollo se cambia ese origen por el de la API que sí alcanzamos. En un
+ * build no se toca nada.
+ */
+export function urlImagen(url: string | null | undefined): string | null {
+  if (!url) return null;
+
+  if (__DEV__ && ORIGEN_API && !LOCAL.test(ORIGEN_API + '/')) {
+    return url.replace(LOCAL, ORIGEN_API);
+  }
+
+  return url;
+}
 
 export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';

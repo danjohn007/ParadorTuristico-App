@@ -37,7 +37,7 @@ export function Pantalla({ children, fija, bordes = ['top'], contenido }: Props)
 }
 
 /** Para lo que todavía no hay. */
-export function EstadoVacio({ icono: IconoVacio, titulo, texto, detalle }: { icono: Icon; titulo: string; texto: string; detalle?: string }) {
+export function EstadoVacio({ icono: IconoVacio, titulo, texto, detalle }: { icono: Icon; titulo: string; texto?: string; detalle?: string }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], paddingHorizontal: space[4] }}>
       <View
@@ -56,9 +56,11 @@ export function EstadoVacio({ icono: IconoVacio, titulo, texto, detalle }: { ico
       <Texto variante="titulo" centro accessibilityRole="header">
         {titulo}
       </Texto>
-      <Texto variante="cuerpoFuerte" tono="primary" centro>
-        {texto}
-      </Texto>
+      {texto ? (
+        <Texto variante="cuerpoFuerte" tono="primary" centro>
+          {texto}
+        </Texto>
+      ) : null}
       {detalle ? (
         <Texto tono="muted" centro style={{ maxWidth: 320 }}>
           {detalle}

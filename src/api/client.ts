@@ -10,9 +10,9 @@
  *
  * El sobre `{ ok, data, meta, error }`, `POST /auth/refresh` y la cabecera
  * `X-HTTP-Method-Override` son los del núcleo de ID Gym, que ParadorTuristico-WEB
- * copia en la fase 0. Todavía no hay endpoints: las cuentas de cliente llegan en
- * la fase 2. Cuando exista el contrato de la API en ParadorTuristico-WEB/docs/,
- * se revisa contra este archivo.
+ * copia en la fase 0. El contrato es ParadorTuristico-WEB/docs/03-API.md; los
+ * tipos están en ./types.ts y una función por endpoint en ./catalogo.ts. Los
+ * tokens se quedan listos para las cuentas de cliente de la fase 2.
  */
 
 import { API_BASE_URL, APP_VERSION } from '../config/server';
