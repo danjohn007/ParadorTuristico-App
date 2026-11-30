@@ -18,7 +18,7 @@ import type { Reservation } from '../../src/api/types';
 import { Boton } from '../../src/components/boton';
 import { Encabezado } from '../../src/components/encabezado';
 import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
-import { Bed, CheckCircle, Clock, Door, MapPin, NavigationArrow, Phone, Users, XCircle } from '../../src/components/iconos';
+import { Bed, CheckCircle, Clock, Door, MapPin, NavigationArrow, Phone, Receipt, Users, XCircle } from '../../src/components/iconos';
 import type { Icon } from '../../src/components/iconos';
 import { FaltaPago, ResumenPago, useAlVolver } from '../../src/components/pago';
 import { EtiquetaReservacion } from '../../src/components/reservacion';
@@ -211,6 +211,19 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
         ) : null}
         {mapa ? <Boton titulo="Cómo llegar" icono={NavigationArrow} variante="borde" onPress={() => void abrir(mapa, 'el mapa')} /> : <Boton titulo="Ubicación del parador" icono={MapPin} variante="texto" onPress={() => router.push('/ubicacion')} />}
       </View>
+
+      {r.status === 'checked_out' ? (
+        r.invoice_request ? (
+          <Boton
+            titulo={`Factura ${r.invoice_request.folio} · ${r.invoice_request.status_label}`}
+            icono={Receipt}
+            variante="borde"
+            onPress={() => router.push({ pathname: '/facturas/[uuid]', params: { uuid: r.invoice_request?.uuid ?? '' } })}
+          />
+        ) : (
+          <Boton titulo="Pedir factura" icono={Receipt} variante="borde" onPress={() => router.push({ pathname: '/facturas/nueva', params: { reservacion: r.uuid } })} />
+        )
+      ) : null}
 
       {error ? <Aviso tono="error" texto={error} /> : null}
 

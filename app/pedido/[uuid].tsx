@@ -20,7 +20,7 @@ import type { Order } from '../../src/api/types';
 import { Boton } from '../../src/components/boton';
 import { Encabezado } from '../../src/components/encabezado';
 import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
-import { CheckCircle, Clock, Door, Phone, ShoppingBag, Storefront } from '../../src/components/iconos';
+import { CheckCircle, Clock, Door, Phone, Receipt, ShoppingBag, Storefront } from '../../src/components/iconos';
 import { FaltaPago, ResumenPago, useAlVolver } from '../../src/components/pago';
 import { ABIERTOS, Cancelado, EtiquetaEstado, PasosPedido } from '../../src/components/pedido';
 import { Texto } from '../../src/components/texto';
@@ -261,6 +261,19 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
           Pedido hecho: {fechaHora(p.created_at)}
         </Texto>
       </View>
+
+      {p.status === 'delivered' ? (
+        p.invoice_request ? (
+          <Boton
+            titulo={`Factura ${p.invoice_request.folio} · ${p.invoice_request.status_label}`}
+            icono={Receipt}
+            variante="borde"
+            onPress={() => router.push({ pathname: '/facturas/[uuid]', params: { uuid: p.invoice_request?.uuid ?? '' } })}
+          />
+        ) : (
+          <Boton titulo="Pedir factura" icono={Receipt} variante="borde" onPress={() => router.push({ pathname: '/facturas/nueva', params: { pedido: p.uuid } })} />
+        )
+      ) : null}
 
       {error ? <Aviso tono="error" texto={error} /> : null}
 

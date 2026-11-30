@@ -18,6 +18,7 @@ import { Aviso } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
 import {
   Bed,
+  ChatCircleDots,
   Envelope,
   FacebookLogo,
   Images,
@@ -136,6 +137,7 @@ export default function Perfil() {
             <Fila icono={User} titulo="Mis datos" detalle={[cuenta.full_name, cuenta.phone ? telefono(cuenta.phone) : null].filter(Boolean).join(' · ')} onPress={() => router.push('/cuenta/datos')} />
             <Fila icono={Receipt} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
             <Fila icono={Bed} titulo="Mis reservaciones" detalle="Hotel" onPress={() => router.push('/reservaciones')} />
+            <Fila icono={Receipt} titulo="Mis facturas" detalle="Pedir y bajar tus facturas" onPress={() => router.push('/facturas')} />
           </View>
         ) : null}
 
@@ -160,6 +162,7 @@ export default function Perfil() {
         <View style={{ gap: space[2] }}>
           <Fila icono={MapPin} titulo="Ubicación y contacto" detalle={p?.address ?? undefined} onPress={() => router.push('/ubicacion')} />
           <Fila icono={Images} titulo="Galería" detalle="Fotos del parador y sus negocios" onPress={() => router.push('/galeria')} />
+          <Fila icono={ChatCircleDots} titulo="Ayuda" detalle="Asistente: horarios, facturas, preguntas frecuentes" onPress={() => router.push('/asistente')} />
         </View>
 
         {redes.length > 0 || whatsapp || tel ? (

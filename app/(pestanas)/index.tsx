@@ -18,7 +18,7 @@ import type { ParadorDetalle } from '../../src/api/types';
 import { Boton } from '../../src/components/boton';
 import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
-import { Bed, Images, MapPin, ShoppingCart, Star, Storefront, Swap } from '../../src/components/iconos';
+import { Bed, ChatCircleDots, Images, MapPin, ShoppingCart, Star, Storefront, Swap } from '../../src/components/iconos';
 import type { Icon } from '../../src/components/iconos';
 import { Imagen } from '../../src/components/imagen';
 import { TarjetaDestacado } from '../../src/components/negocio';
@@ -250,6 +250,7 @@ function Contenido({
       <View style={{ paddingHorizontal: GUTTER, gap: space[2] }}>
         <Fila icono={MapPin} titulo="Ubicación y contacto" detalle={parador.hours_text ?? parador.address ?? undefined} onPress={() => router.push('/ubicacion')} />
         <Fila icono={Images} titulo="Galería" detalle="Fotos del parador y sus negocios" onPress={() => router.push('/galeria')} />
+        <Fila icono={ChatCircleDots} titulo="¿Necesitas ayuda?" detalle="El asistente te contesta y pide tu factura" onPress={() => router.push('/asistente')} />
       </View>
     </View>
   );

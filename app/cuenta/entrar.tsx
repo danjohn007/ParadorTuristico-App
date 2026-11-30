@@ -130,6 +130,8 @@ export default function Entrar() {
               ? 'Para mandar tu pedido necesitas una cuenta. Así el negocio sabe de quién es y te avisamos cuando esté listo.'
               : motivo === 'reservar'
                 ? 'Para reservar necesitas una cuenta. Así recepción sabe quién llega y te avisamos cuando confirme.'
+                : motivo === 'factura'
+                  ? 'Para pedir tu factura necesitas una cuenta. Así te avisamos cuando esté lista y la tienes siempre a la mano.'
               : 'Con tu cuenta pides en los negocios del parador y sigues tu pedido desde aquí.'
             : paso === 'entrar'
               ? 'Ya tienes cuenta con este correo. Escribe tu contraseña.'

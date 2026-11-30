@@ -6,6 +6,9 @@
  * Hecho a mano y no con el selector del sistema: así se ve el rango completo,
  * funciona igual en iOS, Android y la web, y no agrega un módulo nativo.
  * Las fechas son «YYYY-MM-DD» del centro de México (src/lib/fechas.ts).
+ *
+ * Con `unDia` sirve para elegir una sola fecha (la del ticket de una factura),
+ * y `desde` deja elegir días pasados.
  */
 
 import { useState } from 'react';
@@ -25,15 +28,20 @@ interface Props {
   onCambio: (llegada: string | null, salida: string | null) => void;
   /** Hasta cuántos días adelante se puede llegar. */
   diasAdelante?: number;
+  /** El primer día que se puede elegir. Por omisión, hoy. */
+  desde?: string;
+  /** Elegir un solo día: cada toque cambia la fecha. */
+  unDia?: boolean;
 }
 
-export function Calendario({ llegada, salida, onCambio, diasAdelante = 180 }: Props) {
+export function Calendario({ llegada, salida, onCambio, diasAdelante = 180, desde, unDia }: Props) {
   const hoy = hoyEnMexico();
+  const primero = desde ?? hoy;
   const limite = sumarDias(hoy, diasAdelante);
   const base = llegada ?? hoy;
   const [mes, setMes] = useState({ anio: Number(base.slice(0, 4)), mes: Number(base.slice(5, 7)) - 1 });
 
-  const esHoyMes = mes.anio === Number(hoy.slice(0, 4)) && mes.mes === Number(hoy.slice(5, 7)) - 1;
+  const esHoyMes = mes.anio * 12 + mes.mes <= Number(primero.slice(0, 4)) * 12 + Number(primero.slice(5, 7)) - 1;
   const ultimo = { anio: Number(limite.slice(0, 4)), mes: Number(limite.slice(5, 7)) - 1 };
   const esUltimoMes = mes.anio > ultimo.anio || (mes.anio === ultimo.anio && mes.mes >= ultimo.mes);
 
@@ -45,7 +53,7 @@ export function Calendario({ llegada, salida, onCambio, diasAdelante = 180 }: Pr
 
   const tocar = (dia: string) => {
     // Sin llegada, o con las dos ya puestas, o tocando antes de la llegada: empieza de nuevo.
-    if (!llegada || salida || dia <= llegada) onCambio(dia, null);
+    if (unDia || !llegada || salida || dia <= llegada) onCambio(dia, null);
     else onCambio(llegada, dia);
   };
 
@@ -72,7 +80,7 @@ export function Calendario({ llegada, salida, onCambio, diasAdelante = 180 }: Pr
           {semana.map((dia, i) => {
             if (!dia) return <View key={i} style={{ flex: 1, height: TOUCH }} />;
 
-            const fuera = dia < hoy || dia > limite;
+            const fuera = dia < primero || dia > limite;
             const extremo = dia === llegada || dia === salida;
             const enMedio = !!llegada && !!salida && dia > llegada && dia < salida;
             const pegadoIzq = enMedio || (dia === salida && !!llegada);

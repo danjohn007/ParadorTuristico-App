@@ -287,6 +287,8 @@ export interface Order extends OrderSummary {
   payment_method?: PaymentMethod;
   /** Solo con tarjeta. */
   payment?: Payment | null;
+  /** Fase 6: su solicitud de factura, si ya la pidió. */
+  invoice_request?: FacturaDeCompra | null;
   business_phone: string | null;
   preparing_at: string | null;
   ready_at: string | null;
@@ -372,6 +374,8 @@ export interface Reservation extends ReservationSummary {
   price_night_cents: number;
   payment_method?: PaymentMethod;
   payment?: Payment | null;
+  /** Fase 6: su solicitud de factura, si ya la pidió. */
+  invoice_request?: FacturaDeCompra | null;
   guest_name: string;
   guest_email: string | null;
   guest_phone: string | null;
@@ -480,4 +484,106 @@ export interface Canje {
   photo_url: string | null;
   created_at: string;
   used_at: string | null;
+}
+
+// ---------------------------------------------------------------------------
+//  Facturación y asistente (fase 6, docs/03-API.md §8)
+// ---------------------------------------------------------------------------
+
+/** `GET /facturacion?parador=slug`. */
+export interface CatalogoFacturacion {
+  enabled: boolean;
+  max_days: number;
+  /** Solo compras de este mes (lo pasado ya entró en la factura global). */
+  same_month_only: boolean;
+  tax_regimes: { code: string; name: string; person: 'fisica' | 'moral' | 'ambas' }[];
+  cfdi_uses: { code: string; name: string }[];
+  /** Los negocios del parador que facturan con nosotros (la gasolinera no). */
+  businesses: { uuid: string; name: string }[];
+}
+
+export interface DatosFiscales {
+  uuid: string;
+  rfc: string;
+  legal_name: string;
+  tax_regime: string;
+  tax_regime_name: string;
+  zip_code: string;
+  cfdi_use: string;
+  cfdi_use_name: string;
+  email: string;
+}
+
+export type CamposFiscales = Pick<DatosFiscales, 'rfc' | 'legal_name' | 'tax_regime' | 'zip_code' | 'cfdi_use' | 'email'>;
+
+export type InvoiceStatus = 'received' | 'in_process' | 'issued' | 'rejected';
+
+export interface FacturaResumen {
+  uuid: string;
+  /** «FA-1004». */
+  folio: string;
+  status: InvoiceStatus;
+  /** «Recibida», «En proceso», «Emitida», «Rechazada». */
+  status_label: string;
+  business: { uuid: string; name: string };
+  source: 'order' | 'reservation' | 'ticket';
+  ticket_folio: string;
+  ticket_amount_cents: number;
+  /** "YYYY-MM-DD". */
+  ticket_date: string;
+  rfc: string;
+  created_at: string;
+  issued_at: string | null;
+}
+
+export interface Factura extends FacturaResumen {
+  legal_name: string;
+  tax_regime: string;
+  zip_code: string;
+  cfdi_use: string;
+  cfdi_use_name: string;
+  email: string;
+  notes: string | null;
+  reject_reason: string | null;
+  /** Folio fiscal del timbre, ya emitida. */
+  cfdi_uuid: string | null;
+  /** Enlaces firmados: se abren tal cual. */
+  pdf_url: string | null;
+  xml_url: string | null;
+  has_photo: boolean;
+  parador: { slug: string; name: string };
+}
+
+/** El cuerpo de `POST /facturas`: un ticket, o un pedido o estancia de la app. */
+export interface NuevaFactura {
+  business?: string;
+  ticket_folio?: string;
+  ticket_amount_cents?: number;
+  ticket_date?: string;
+  order?: string;
+  reservation?: string;
+  /** Datos guardados, o los campos escritos. */
+  tax_profile?: string;
+  rfc?: string;
+  legal_name?: string;
+  tax_regime?: string;
+  zip_code?: string;
+  cfdi_use?: string;
+  email?: string;
+  save_profile?: boolean;
+  notes?: string;
+  client_ref?: string;
+}
+
+/** Lo que un pedido o reservación dice de su factura (fase 6). */
+export interface FacturaDeCompra {
+  uuid: string;
+  folio: string;
+  status: InvoiceStatus;
+  status_label: string;
+}
+
+export interface PreguntaFrecuente {
+  question: string;
+  answer: string;
 }
