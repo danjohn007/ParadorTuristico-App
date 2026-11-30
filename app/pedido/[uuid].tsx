@@ -4,7 +4,9 @@
  * productos, el negocio con «Llamar» y «Cancelar» mientras se pueda.
  *
  * Mientras esta pantalla está a la vista y el pedido sigue abierto, se vuelve
- * a pedir cada 20 s: el push puede no llegar (docs/03-API.md §4).
+ * a pedir cada 20 s: el push puede no llegar (docs/03-API.md §4). Con tarjeta,
+ * «Falta tu pago» reabre la página de Stripe, y al regresar a la app se pone
+ * al día sola.
  */
 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -18,7 +20,8 @@ import type { Order } from '../../src/api/types';
 import { Boton } from '../../src/components/boton';
 import { Encabezado } from '../../src/components/encabezado';
 import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
-import { CheckCircle, Clock, Door, HandCoins, Phone, ShoppingBag, Storefront } from '../../src/components/iconos';
+import { CheckCircle, Clock, Door, Phone, ShoppingBag, Storefront } from '../../src/components/iconos';
+import { FaltaPago, ResumenPago, useAlVolver } from '../../src/components/pago';
 import { ABIERTOS, Cancelado, EtiquetaEstado, PasosPedido } from '../../src/components/pedido';
 import { Texto } from '../../src/components/texto';
 import { useSesion } from '../../src/cuenta/sesion';
@@ -45,6 +48,7 @@ export default function PantallaPedido() {
       return () => clearInterval(reloj);
     }, [abierto, recargar]),
   );
+  useAlVolver(recargar);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -75,10 +79,18 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
   const [error, setError] = useState<string | null>(null);
   const cuarto = p.fulfillment === 'room';
   const abierto = ABIERTOS.includes(p.status);
+  const tarjeta = p.payment_method === 'card';
 
   const cancelar = async () => {
     setError(null);
-    const si = await confirmar('¿Cancelar tu pedido?', `${p.business.name} todavía no lo empieza. Si lo cancelas, ya no lo prepara.`, 'Sí, cancelar', true);
+    const si = await confirmar(
+      '¿Cancelar tu pedido?',
+      p.status === 'pending_payment'
+        ? 'Todavía no pagas: se cancela y no se cobra nada.'
+        : `${p.business.name} todavía no lo empieza. Si lo cancelas, ya no lo prepara.${p.paid ? ' Te devolvemos tu pago a la tarjeta.' : ''}`,
+      'Sí, cancelar',
+      true,
+    );
     if (!si) return;
 
     setCancelando(true);
@@ -99,6 +111,8 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
+      {p.payment ? <FaltaPago pago={p.payment} que="pedido" /> : null}
+
       {nuevo && p.status === 'received' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>
           <CheckCircle size={28} weight="fill" color={colors.success} />
@@ -119,7 +133,9 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
           {p.folio}
         </Texto>
         <Texto variante="chico" tono="onPrimary" centro style={{ opacity: 0.85, paddingHorizontal: space[4] }}>
-          {p.status === 'cancelled'
+          {p.status === 'pending_payment'
+            ? 'El negocio lo empieza en cuanto pagas.'
+            : p.status === 'cancelled'
             ? 'Este pedido se canceló.'
             : p.status === 'delivered'
               ? 'Pedido entregado.'
@@ -139,7 +155,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
 
         {p.status === 'cancelled' ? <Cancelado pedido={p} /> : <PasosPedido pedido={p} />}
 
-        {abierto && p.estimated_ready_at && p.status !== 'ready' ? (
+        {abierto && p.estimated_ready_at && p.status !== 'ready' && p.status !== 'pending_payment' ? (
           <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
             <Clock size={20} color={colors.primary} />
             <Texto cifra>
@@ -234,12 +250,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
             </Texto>
           </View>
         </View>
-        <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
-          <HandCoins size={20} color={colors.primary} />
-          <Texto variante="chico" style={{ flex: 1 }}>
-            {cuarto ? 'Pagas en el negocio cuando te lo entreguen.' : 'Pagas en el negocio al recoger.'}
-          </Texto>
-        </View>
+        <ResumenPago pago={tarjeta ? (p.payment ?? null) : null} enLugar={cuarto ? 'Pagas en el negocio cuando te lo entreguen.' : 'Pagas en el negocio al recoger.'} />
         <Texto variante="chico" tono="muted" cifra>
           Pedido hecho: {fechaHora(p.created_at)}
         </Texto>

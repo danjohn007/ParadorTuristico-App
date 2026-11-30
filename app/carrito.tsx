@@ -4,8 +4,10 @@
  *
  *  · «A la habitación» solo si el negocio lo permite (`accepts_room_delivery`
  *    de la ficha). Si el servidor no lo manda, solo «Para recoger».
- *  · El pago es en el negocio (`in_store`). Tarjeta llega en la fase 4: aquí
- *    no se pinta PayPal ni Mercado Pago (docs/00-PLAN.md §4.7).
+ *  · Se paga en el negocio (`in_store`) o con tarjeta en la página de Stripe
+ *    (fase 4), si `/config` lo permite. Con tarjeta se abre esa página y se va
+ *    al pedido, que dice «Falta tu pago» hasta que se paga. No se pinta PayPal
+ *    ni Mercado Pago (docs/00-PLAN.md §4.7).
  *  · Pedir exige cuenta: sin sesión, manda a «Entrar» y regresa aquí.
  *  · `client_ref`: uno por intento de compra. Se reusa si se reintenta tras
  *    una falla de red (el servidor devuelve el mismo pedido si el primero sí
@@ -22,7 +24,7 @@ import { Pressable, View } from 'react-native';
 import { obtenerNegocio } from '../src/api/catalogo';
 import { ApiError } from '../src/api/client';
 import { pedir } from '../src/api/pedidos';
-import type { Fulfillment, Negocio } from '../src/api/types';
+import type { Fulfillment, Negocio, PaymentMethod } from '../src/api/types';
 import { MAX_CANTIDAD, useCarrito } from '../src/carrito/contexto';
 import type { LineaCarrito } from '../src/carrito/contexto';
 import { Boton } from '../src/components/boton';
@@ -30,6 +32,7 @@ import { Campo } from '../src/components/campo';
 import { Contador } from '../src/components/contador';
 import { Aviso, Cargando } from '../src/components/estados';
 import { Formulario } from '../src/components/formulario';
+import { OpcionesPago, pagarEnStripe } from '../src/components/pago';
 import { Clock, Door, ForkKnife, HandCoins, NotePencil, ShoppingBag, ShoppingCart, Storefront } from '../src/components/iconos';
 import type { Icon } from '../src/components/iconos';
 import { Imagen } from '../src/components/imagen';
@@ -39,6 +42,7 @@ import { useSesion } from '../src/cuenta/sesion';
 import { confirmar } from '../src/lib/confirmar';
 import { pesos, productos } from '../src/lib/formato';
 import { useCarga } from '../src/lib/useCarga';
+import { useConfig } from '../src/parador/contexto';
 import { colors, radius, space, TOUCH } from '../src/theme';
 
 /** Lo que se le dice a la persona cuando el pedido no se mandó. */
@@ -58,6 +62,9 @@ export default function Carrito() {
   const negocio = useCarga(c ? `negocio:${c.negocio.uuid}` : null, () => obtenerNegocio(c?.negocio.uuid ?? ''));
   const n = negocio.data;
 
+  const config = useConfig();
+  const conTarjeta = config.data?.card_payments?.orders === true;
+  const [metodo, setMetodo] = useState<PaymentMethod>('in_store');
   const [entrega, setEntrega] = useState<Fulfillment>('pickup');
   const [habitacion, setHabitacion] = useState('');
   const [nota, setNota] = useState('');
@@ -131,10 +138,12 @@ export default function Carrito() {
         ...(entrega === 'room' ? { room_number: cuarto } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
+        ...(conTarjeta && metodo === 'card' ? { payment_method: 'card' as const } : {}),
       });
 
       carrito.vaciar();
       router.replace({ pathname: '/pedido/[uuid]', params: { uuid: pedido.uuid, nuevo: '1' } });
+      if (pedido.payment?.checkout_url) pagarEnStripe(pedido.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
 
@@ -162,6 +171,11 @@ export default function Carrito() {
         return;
       case 'orders_disabled':
         setProblema({ titulo: 'Pedidos en pausa', texto: err.message });
+        return;
+      case 'card_unavailable':
+      case 'payment_unavailable':
+        setMetodo('in_store');
+        setProblema({ titulo: 'No se pudo pagar con tarjeta', texto: `${err.message} Lo cambiamos a «Pagar en el negocio»: vuelve a mandarlo.` });
         return;
       case 'products_unavailable': {
         const lista = Array.isArray(err.extra.products) ? (err.extra.products as unknown[]).filter((x): x is string => typeof x === 'string') : [];
@@ -235,7 +249,7 @@ export default function Carrito() {
         </Texto>
       </View>
       <Boton
-        titulo={!cuenta ? 'Entrar para pedir' : enviando ? 'Mandando tu pedido…' : 'Mandar pedido'}
+        titulo={!cuenta ? 'Entrar para pedir' : enviando ? 'Mandando tu pedido…' : conTarjeta && metodo === 'card' ? 'Pedir y pagar' : 'Mandar pedido'}
         icono={ShoppingBag}
         cargando={enviando}
         desactivado={bloqueado}
@@ -326,15 +340,24 @@ export default function Carrito() {
         <Texto variante="subtitulo" accessibilityRole="header">
           Pago
         </Texto>
-        <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.primary }}>
-          <HandCoins size={26} color={colors.primary} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Texto variante="cuerpoFuerte">Pago en el negocio</Texto>
-            <Texto variante="chico" tono="muted">
-              {entrega === 'room' ? 'Pagas cuando te lo entreguen en tu habitación.' : 'Pagas al recoger tu pedido en el mostrador.'}
-            </Texto>
+        {conTarjeta ? (
+          <OpcionesPago
+            metodo={metodo}
+            onCambio={setMetodo}
+            conTarjeta={{ titulo: 'Pagar con tarjeta', detalle: 'En la página segura de Stripe. El negocio empieza tu pedido en cuanto pagas.' }}
+            enLugar={{ titulo: 'Pagar en el negocio', detalle: entrega === 'room' ? 'Pagas cuando te lo entreguen en tu habitación.' : 'Pagas al recoger tu pedido en el mostrador.' }}
+          />
+        ) : (
+          <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.primary }}>
+            <HandCoins size={26} color={colors.primary} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <Texto variante="cuerpoFuerte">Pago en el negocio</Texto>
+              <Texto variante="chico" tono="muted">
+                {entrega === 'room' ? 'Pagas cuando te lo entreguen en tu habitación.' : 'Pagas al recoger tu pedido en el mostrador.'}
+              </Texto>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       <Fila etiqueta={`Subtotal (${productos(carrito.piezas)})`} valor={pesos(carrito.total_cents)} />

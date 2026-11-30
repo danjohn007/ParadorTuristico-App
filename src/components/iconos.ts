@@ -22,6 +22,7 @@ export { CheckCircleIcon as CheckCircle } from 'phosphor-react-native/src/icons/
 export { ClipboardTextIcon as ClipboardText } from 'phosphor-react-native/src/icons/ClipboardText';
 export { ClockIcon as Clock } from 'phosphor-react-native/src/icons/Clock';
 export { CoffeeIcon as Coffee } from 'phosphor-react-native/src/icons/Coffee';
+export { CreditCardIcon as CreditCard } from 'phosphor-react-native/src/icons/CreditCard';
 export { CookingPotIcon as CookingPot } from 'phosphor-react-native/src/icons/CookingPot';
 export { DoorIcon as Door } from 'phosphor-react-native/src/icons/Door';
 export { EnvelopeIcon as Envelope } from 'phosphor-react-native/src/icons/Envelope';

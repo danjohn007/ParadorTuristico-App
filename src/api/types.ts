@@ -32,6 +32,8 @@ export interface ConfigGeneral {
   /** «Más que un descanso, una gran experiencia». */
   tagline: string | null;
   subtitle: string | null;
+  /** Fase 4: si se puede pagar con tarjeta. Sin el campo (servidor viejo), no. */
+  card_payments?: { orders: boolean; reservations: boolean };
 }
 
 /** `GET /paradores` (cada elemento). */
@@ -219,7 +221,22 @@ export interface CheckEmail {
 //  Pedidos (fase 2, docs/03-API.md §4)
 // ---------------------------------------------------------------------------
 
-export type OrderStatus = 'received' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+/** `pending_payment` (fase 4): pidió con tarjeta y todavía no paga; el negocio aún no lo ve. */
+export type OrderStatus = 'pending_payment' | 'received' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
+
+export type PaymentMethod = 'in_store' | 'card';
+
+/** El pago con tarjeta (fase 4, docs/03-API.md §6). */
+export interface Payment {
+  status: 'pending' | 'paid' | 'failed' | 'expired' | 'partially_refunded' | 'refunded';
+  status_label: string;
+  amount_cents: number;
+  refunded_cents: number;
+  /** La página de pago de Stripe, solo mientras `pending`. */
+  checkout_url: string | null;
+  expires_at: string | null;
+  paid_at: string | null;
+}
 
 export type Fulfillment = 'pickup' | 'room';
 
@@ -238,8 +255,11 @@ export interface OrderSummary {
   /** ISO 8601 en UTC. */
   created_at: string;
   estimated_ready_at: string | null;
-  /** Solo mientras está «received». */
+  /** Mientras está «received» (o «pending_payment»). */
   can_cancel: boolean;
+  /** Fase 4. Sin el campo, `in_store`. */
+  payment_method?: PaymentMethod;
+  paid?: boolean;
 }
 
 export interface OrderItem {
@@ -254,13 +274,15 @@ export interface Order extends OrderSummary {
   notes: string | null;
   items: OrderItem[];
   subtotal_cents: number;
-  payment_method: 'in_store';
+  payment_method?: PaymentMethod;
+  /** Solo con tarjeta. */
+  payment?: Payment | null;
   business_phone: string | null;
   preparing_at: string | null;
   ready_at: string | null;
   delivered_at: string | null;
   cancelled_at: string | null;
-  cancelled_by: 'customer' | 'staff' | null;
+  cancelled_by: 'customer' | 'staff' | 'system' | null;
   /** El negocio siempre da motivo. */
   cancel_reason: string | null;
 }
@@ -277,6 +299,8 @@ export interface NuevoPedido {
   notes?: string;
   /** uuid v4 por intento de compra: el mismo intento dos veces es el mismo pedido. */
   client_ref?: string;
+  /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
+  payment_method?: PaymentMethod;
 }
 
 // ---------------------------------------------------------------------------
@@ -305,7 +329,7 @@ export interface Disponibilidad {
   room_types: RoomTypeDisponible[];
 }
 
-export type ReservationStatus = 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
+export type ReservationStatus = 'pending_payment' | 'pending' | 'confirmed' | 'checked_in' | 'checked_out' | 'cancelled' | 'no_show';
 
 export interface ReservationSummary {
   uuid: string;
@@ -323,8 +347,10 @@ export interface ReservationSummary {
   guests: number;
   total_cents: number;
   created_at: string;
-  /** Mientras está por venir y no ha llegado el día de la llegada. */
+  /** Mientras no paga; o por venir y antes del día de la llegada. */
   can_cancel: boolean;
+  payment_method?: PaymentMethod;
+  paid?: boolean;
 }
 
 export interface Reservation extends ReservationSummary {
@@ -332,7 +358,8 @@ export interface Reservation extends ReservationSummary {
   /** Lo asigna recepción; puede llegar hasta el día de la llegada. */
   room_number: string | null;
   price_night_cents: number;
-  payment_method: 'in_store';
+  payment_method?: PaymentMethod;
+  payment?: Payment | null;
   guest_name: string;
   guest_email: string | null;
   guest_phone: string | null;
@@ -342,7 +369,7 @@ export interface Reservation extends ReservationSummary {
   check_out_time: string;
   confirmed_at: string | null;
   cancelled_at: string | null;
-  cancelled_by: 'customer' | 'staff' | null;
+  cancelled_by: 'customer' | 'staff' | 'system' | null;
   cancel_reason: string | null;
 }
 
@@ -358,4 +385,6 @@ export interface NuevaReservacion {
   notes?: string;
   /** uuid v4 por intento: el mismo intento dos veces es la misma reservación. */
   client_ref?: string;
+  /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
+  payment_method?: PaymentMethod;
 }

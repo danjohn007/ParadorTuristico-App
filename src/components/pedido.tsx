@@ -15,9 +15,10 @@ import { CaretRight, Check, XCircle } from './iconos';
 import { Imagen } from './imagen';
 import { Texto } from './texto';
 
-export const ABIERTOS: OrderStatus[] = ['received', 'preparing', 'ready'];
+export const ABIERTOS: OrderStatus[] = ['pending_payment', 'received', 'preparing', 'ready'];
 
 const COLOR: Record<OrderStatus, string> = {
+  pending_payment: colors.warning,
   received: colors.ink,
   preparing: colors.warning,
   ready: colors.success,
@@ -45,7 +46,7 @@ const PASOS: { status: OrderStatus; titulo: string; cuando: (p: Order) => string
   { status: 'delivered', titulo: 'Entregado', cuando: (p) => p.delivered_at },
 ];
 
-const ORDEN: Record<OrderStatus, number> = { received: 0, preparing: 1, ready: 2, delivered: 3, cancelled: -1 };
+const ORDEN: Record<OrderStatus, number> = { pending_payment: -1, received: 0, preparing: 1, ready: 2, delivered: 3, cancelled: -1 };
 
 /** Los cuatro pasos, con palomita y hora en los que ya pasaron. Cancelado no se pinta aquí. */
 export function PasosPedido({ pedido }: { pedido: Order }) {
@@ -99,7 +100,14 @@ export function PasosPedido({ pedido }: { pedido: Order }) {
 
 /** El aviso de un pedido cancelado: quién y por qué. */
 export function Cancelado({ pedido }: { pedido: Order }) {
-  const quien = pedido.cancelled_by === 'customer' ? 'Lo cancelaste tú' : pedido.cancelled_by === 'staff' ? `Lo canceló ${pedido.business.name}` : 'Se canceló';
+  const quien =
+    pedido.cancelled_by === 'customer'
+      ? 'Lo cancelaste tú'
+      : pedido.cancelled_by === 'staff'
+        ? `Lo canceló ${pedido.business.name}`
+        : pedido.cancelled_by === 'system'
+          ? 'Se canceló porque no se completó el pago'
+          : 'Se canceló';
 
   return (
     <View style={{ flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.danger }}>

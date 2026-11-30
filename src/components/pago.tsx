@@ -1,0 +1,148 @@
+/**
+ * Pagar con tarjeta (fase 4): elegir cómo pagar, el aviso de «Falta tu pago»
+ * con su botón, y ponerse al día al regresar de la página de pago.
+ *
+ * Se paga en la página de Stripe (Checkout), en el navegador del teléfono, no
+ * con un formulario dentro de la app: así no hace falta un build nuevo y los
+ * datos de la tarjeta nunca pasan por nosotros. Stripe regresa a
+ * `/pago/{uuid}` en el servidor, que trae el botón «Regresar a la app»
+ * (`paradorsanpedro://pedido/…`). Si la persona regresa a mano, la pantalla se
+ * pone al día sola al volver al frente (`useAlVolver`).
+ */
+
+import { useEffect, useRef } from 'react';
+import { AppState, Pressable, View } from 'react-native';
+
+import type { Payment, PaymentMethod } from '../api/types';
+import { abrir } from '../lib/abrir';
+import { hora, pesos } from '../lib/formato';
+import { colors, radius, space } from '../theme';
+import { Boton } from './boton';
+import { CreditCard, HandCoins } from './iconos';
+import type { Icon } from './iconos';
+import { Texto } from './texto';
+
+export function pagarEnStripe(url: string): void {
+  void abrir(url, 'la página de pago');
+}
+
+/** Vuelve a pedir cuando la app regresa al frente (por ejemplo, de la página de pago). */
+export function useAlVolver(recargar: () => void): void {
+  const ref = useRef(recargar);
+  ref.current = recargar;
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') ref.current();
+    });
+    return () => sub.remove();
+  }, []);
+}
+
+/** Las dos opciones: en el lugar o con tarjeta. */
+export function OpcionesPago({
+  metodo,
+  onCambio,
+  enLugar,
+  conTarjeta,
+}: {
+  metodo: PaymentMethod;
+  onCambio: (m: PaymentMethod) => void;
+  /** «Pagas al recoger tu pedido en el mostrador.» */
+  enLugar: { titulo: string; detalle: string };
+  conTarjeta: { titulo: string; detalle: string };
+}) {
+  return (
+    <View accessibilityRole="radiogroup" style={{ gap: space[2] }}>
+      <Opcion icono={CreditCard} {...conTarjeta} activa={metodo === 'card'} onPress={() => onCambio('card')} />
+      <Opcion icono={HandCoins} {...enLugar} activa={metodo === 'in_store'} onPress={() => onCambio('in_store')} />
+    </View>
+  );
+}
+
+function Opcion({ icono: IconoOpcion, titulo, detalle, activa, onPress }: { icono: Icon; titulo: string; detalle: string; activa: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: activa }}
+      accessibilityLabel={`${titulo}. ${detalle}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        gap: space[3],
+        alignItems: 'center',
+        padding: space[4],
+        borderRadius: radius.card,
+        borderWidth: activa ? 2 : 1,
+        borderColor: activa ? colors.primary : colors.border,
+        backgroundColor: pressed ? colors.surface : colors.bg,
+      })}
+    >
+      <IconoOpcion size={26} color={activa ? colors.primary : colors.muted} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <Texto variante="cuerpoFuerte">{titulo}</Texto>
+        <Texto variante="chico" tono="muted">
+          {detalle}
+        </Texto>
+      </View>
+      <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: activa ? colors.primary : colors.border, alignItems: 'center', justifyContent: 'center' }}>
+        {activa ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** «Falta tu pago»: el botón que reabre la página de Stripe y hasta qué hora se puede. */
+export function FaltaPago({ pago, que }: { pago: Payment; que: string }) {
+  if (pago.status !== 'pending' || !pago.checkout_url) return null;
+  const url = pago.checkout_url;
+
+  return (
+    <View style={{ gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.warning }}>
+      <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
+        <CreditCard size={26} color={colors.warning} />
+        <View style={{ flex: 1 }}>
+          <Texto variante="cuerpoFuerte">Falta tu pago</Texto>
+          <Texto variante="chico" tono="muted">
+            {`Tu ${que} se aparta mientras pagas${pago.expires_at ? `, hasta las ${hora(pago.expires_at)}` : ''}. Si no pagas, se cancela sola y no se cobra nada.`}
+          </Texto>
+        </View>
+      </View>
+      <Boton titulo={`Pagar ${pesos(pago.amount_cents)} con tarjeta`} icono={CreditCard} onPress={() => pagarEnStripe(url)} />
+    </View>
+  );
+}
+
+/** Cómo quedó lo pagado: «Pagado con tarjeta», o lo que se devolvió. */
+export function ResumenPago({ pago, enLugar }: { pago: Payment | null | undefined; enLugar: string }) {
+  if (!pago) {
+    return (
+      <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
+        <HandCoins size={20} color={colors.primary} />
+        <Texto variante="chico" style={{ flex: 1 }}>
+          {enLugar}
+        </Texto>
+      </View>
+    );
+  }
+
+  const texto =
+    pago.status === 'refunded'
+      ? `Te devolvimos ${pesos(pago.refunded_cents)} a tu tarjeta. Según tu banco, se ve en 5 a 10 días.`
+      : pago.status === 'partially_refunded'
+        ? `Pagado con tarjeta. Te devolvimos ${pesos(pago.refunded_cents)}.`
+        : pago.status === 'paid'
+          ? 'Pagado con tarjeta. No pagas nada más.'
+          : pago.status === 'pending'
+            ? 'Pago con tarjeta pendiente.'
+            : 'No se completó el pago: no se cobró nada.';
+
+  return (
+    <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
+      <CreditCard size={20} color={pago.status === 'paid' || pago.status === 'partially_refunded' ? colors.success : colors.primary} />
+      <Texto variante="chico" style={{ flex: 1 }}>
+        {texto}
+      </Texto>
+    </View>
+  );
+}

@@ -3,8 +3,8 @@
  * se dice en recepción), el estado, las fechas, la habitación y el cuarto
  * cuando recepción lo asigna, «Llamar» y «Cancelar» mientras se pueda.
  *
- * Al abrir la pantalla se vuelve a pedir: recepción confirma desde el panel y
- * el push puede no llegar.
+ * Al abrir la pantalla (y al regresar de la página de pago) se vuelve a pedir:
+ * recepción confirma desde el panel y el push puede no llegar.
  */
 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -18,8 +18,9 @@ import type { Reservation } from '../../src/api/types';
 import { Boton } from '../../src/components/boton';
 import { Encabezado } from '../../src/components/encabezado';
 import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
-import { Bed, CheckCircle, Clock, Door, HandCoins, MapPin, NavigationArrow, Phone, Users, XCircle } from '../../src/components/iconos';
+import { Bed, CheckCircle, Clock, Door, MapPin, NavigationArrow, Phone, Users, XCircle } from '../../src/components/iconos';
 import type { Icon } from '../../src/components/iconos';
+import { FaltaPago, ResumenPago, useAlVolver } from '../../src/components/pago';
 import { EtiquetaReservacion } from '../../src/components/reservacion';
 import { Texto } from '../../src/components/texto';
 import { useSesion } from '../../src/cuenta/sesion';
@@ -43,6 +44,7 @@ export default function PantallaReservacion() {
       recargar();
     }, [recargar]),
   );
+  useAlVolver(recargar);
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -76,7 +78,12 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
 
   const cancelar = async () => {
     setError(null);
-    const si = await confirmar('¿Cancelar tu reservación?', `Se libera tu habitación del ${diaLargo(r.check_in)}. No tiene costo.`, 'Sí, cancelar', true);
+    const si = await confirmar(
+      '¿Cancelar tu reservación?',
+      `Se libera tu habitación del ${diaLargo(r.check_in)}. ${r.paid ? 'Te devolvemos todo a tu tarjeta.' : 'No tiene costo.'}`,
+      'Sí, cancelar',
+      true,
+    );
     if (!si) return;
 
     setCancelando(true);
@@ -93,7 +100,9 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
   };
 
   const mensaje =
-    r.status === 'pending'
+    r.status === 'pending_payment'
+      ? 'Tu habitación está apartada mientras pagas.'
+      : r.status === 'pending'
       ? 'Tu habitación ya está apartada. Recepción la confirma y te avisamos.'
       : r.status === 'confirmed'
         ? 'Confirmada. Dilo en recepción al llegar.'
@@ -110,7 +119,9 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {nueva && r.status !== 'cancelled' ? (
+      {r.payment ? <FaltaPago pago={r.payment} que="reservación" /> : null}
+
+      {nueva && r.status !== 'cancelled' && r.status !== 'pending_payment' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>
           <CheckCircle size={28} weight="fill" color={colors.success} />
           <View style={{ flex: 1 }}>
@@ -141,6 +152,8 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
           </Texto>
           <EtiquetaReservacion status={r.status} label={r.status_label} />
         </View>
+
+        {r.status === 'cancelled' && r.cancelled_by === 'system' ? <Aviso texto="Se canceló porque no se completó el pago. No se cobró nada." /> : null}
 
         {r.status === 'cancelled' && r.cancelled_by === 'staff' && r.cancel_reason ? (
           <View style={{ flexDirection: 'row', gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.danger }}>
@@ -180,12 +193,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
             {pesos(r.total_cents)}
           </Texto>
         </View>
-        <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
-          <HandCoins size={20} color={colors.primary} />
-          <Texto variante="chico" style={{ flex: 1 }}>
-            Pagas en recepción al llegar.
-          </Texto>
-        </View>
+        <ResumenPago pago={r.payment_method === 'card' ? (r.payment ?? null) : null} enLugar="Pagas en recepción al llegar." />
         <Texto variante="chico" tono="muted" cifra>
           Reservaste: {fechaHora(r.created_at)}
         </Texto>
@@ -210,7 +218,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
         <View style={{ gap: space[1] }}>
           <Boton titulo="Cancelar reservación" variante="borde" peligro cargando={cancelando} onPress={() => void cancelar()} />
           <Texto variante="chico" tono="muted" centro>
-            Sin costo hasta un día antes de tu llegada.
+            {r.status === 'pending_payment' ? 'Todavía no pagas: no se cobra nada.' : r.paid ? 'Te devolvemos todo a tu tarjeta.' : 'Sin costo hasta un día antes de tu llegada.'}
           </Texto>
         </View>
       ) : null}

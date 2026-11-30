@@ -1,7 +1,8 @@
 /**
  * Reservar habitación (captura «Reservaciones de hotel»): fechas en el
  * calendario y huéspedes, «Buscar disponibilidad», elegir habitación y
- * reservar. Se paga al llegar, en recepción (la tarjeta es la fase 4).
+ * reservar. Se paga al llegar, en recepción, o con tarjeta en la página de
+ * Stripe (fase 4, si `/config` lo permite): pagada, nace confirmada.
  *
  *  · La disponibilidad la calcula el servidor (`GET …/disponibilidad`); aquí
  *    solo se pinta. Si cambian las fechas, la búsqueda vieja se borra.
@@ -21,7 +22,7 @@ import { Pressable, View } from 'react-native';
 import { obtenerNegocio } from '../../../src/api/catalogo';
 import { ApiError } from '../../../src/api/client';
 import { disponibilidad, reservar } from '../../../src/api/hotel';
-import type { Disponibilidad, RoomTypeDisponible } from '../../../src/api/types';
+import type { Disponibilidad, PaymentMethod, RoomTypeDisponible } from '../../../src/api/types';
 import { Boton } from '../../../src/components/boton';
 import { Calendario } from '../../../src/components/calendario';
 import { Campo } from '../../../src/components/campo';
@@ -30,6 +31,7 @@ import { Aviso } from '../../../src/components/estados';
 import { Formulario } from '../../../src/components/formulario';
 import { Bed, HandCoins, MagnifyingGlass, Phone, Users, WhatsappLogo } from '../../../src/components/iconos';
 import { Imagen } from '../../../src/components/imagen';
+import { OpcionesPago, pagarEnStripe } from '../../../src/components/pago';
 import { Texto } from '../../../src/components/texto';
 import { useSesion } from '../../../src/cuenta/sesion';
 import { abrir } from '../../../src/lib/abrir';
@@ -63,6 +65,7 @@ export default function Reservar() {
   const [elegida, setElegida] = useState<string | null>(tipo ?? null);
   const [telefono, setTelefono] = useState('');
   const [nota, setNota] = useState('');
+  const [metodo, setMetodo] = useState<PaymentMethod>('card');
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [problema, setProblema] = useState<Problema | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -72,6 +75,8 @@ export default function Reservar() {
   const whatsapp = parador.data?.whatsapp ?? config.data?.whatsapp ?? null;
   const tel = h?.phone ?? parador.data?.phone ?? config.data?.phone ?? null;
   const pideTelefono = !!cuenta && !cuenta.phone;
+  const conTarjeta = config.data?.card_payments?.reservations === true;
+  const pagaConTarjeta = conTarjeta && metodo === 'card';
 
   const cambiarFechas = (a: string | null, b: string | null) => {
     setLlegada(a);
@@ -131,8 +136,10 @@ export default function Reservar() {
         ...(pideTelefono ? { phone: fono } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
+        ...(pagaConTarjeta ? { payment_method: 'card' as const } : {}),
       });
       router.replace({ pathname: '/reservacion/[uuid]', params: { uuid: r.uuid, nueva: '1' } });
+      if (r.payment?.checkout_url) pagarEnStripe(r.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
       if (!err.isNetwork) ref.current = Crypto.randomUUID();
@@ -153,6 +160,11 @@ export default function Reservar() {
         return;
       case 'reservations_disabled':
         setProblema({ titulo: 'Reservaciones en pausa', texto: err.message });
+        return;
+      case 'card_unavailable':
+      case 'payment_unavailable':
+        setMetodo('in_store');
+        setProblema({ titulo: 'No se pudo pagar con tarjeta', texto: `${err.message} Lo cambiamos a «Pagar al llegar»: vuelve a reservar.` });
         return;
       case 'too_many_open_reservations':
         setProblema({ titulo: 'Ya tienes reservaciones', texto: err.message, accion: { titulo: 'Ver mis reservaciones', onPress: () => router.push('/reservaciones') } });
@@ -197,7 +209,7 @@ export default function Reservar() {
               {pesos(habitacion.total_cents)}
             </Texto>
           </View>
-          <Boton titulo={!cuenta ? 'Entrar para reservar' : enviando ? 'Reservando…' : 'Reservar'} icono={Bed} cargando={enviando} onPress={() => void mandar()} />
+          <Boton titulo={!cuenta ? 'Entrar para reservar' : enviando ? 'Reservando…' : pagaConTarjeta ? 'Reservar y pagar' : 'Reservar'} icono={Bed} cargando={enviando} onPress={() => void mandar()} />
         </>
       ) : (
         <Boton
@@ -321,15 +333,24 @@ export default function Reservar() {
             placeholder="Llego tarde, viajo con mascota…"
             multiline
           />
-          <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.primary }}>
-            <HandCoins size={26} color={colors.primary} />
-            <View style={{ flex: 1 }}>
-              <Texto variante="cuerpoFuerte">Pago en el hotel</Texto>
-              <Texto variante="chico" tono="muted">
-                Pagas en recepción al llegar. Puedes cancelar sin costo hasta un día antes.
-              </Texto>
+          {conTarjeta ? (
+            <OpcionesPago
+              metodo={metodo}
+              onCambio={setMetodo}
+              conTarjeta={{ titulo: 'Pagar ahora con tarjeta', detalle: 'Tu reservación queda confirmada al momento. Si cancelas antes del día de llegada, te devolvemos todo.' }}
+              enLugar={{ titulo: 'Pagar al llegar', detalle: 'En recepción. Recepción confirma tu reservación.' }}
+            />
+          ) : (
+            <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.primary }}>
+              <HandCoins size={26} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Texto variante="cuerpoFuerte">Pago en el hotel</Texto>
+                <Texto variante="chico" tono="muted">
+                  Pagas en recepción al llegar. Puedes cancelar sin costo hasta un día antes.
+                </Texto>
+              </View>
             </View>
-          </View>
+          )}
           {habitacion.sample ? <Texto variante="chico" tono="muted">El precio es de referencia: recepción lo confirma.</Texto> : null}
         </View>
       ) : null}

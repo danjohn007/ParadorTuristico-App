@@ -15,9 +15,10 @@ import { Imagen } from './imagen';
 import { Texto } from './texto';
 
 /** Las que todavía no pasan: van arriba en la lista. */
-export const POR_VENIR: ReservationStatus[] = ['pending', 'confirmed', 'checked_in'];
+export const POR_VENIR: ReservationStatus[] = ['pending_payment', 'pending', 'confirmed', 'checked_in'];
 
 const COLOR: Record<ReservationStatus, string> = {
+  pending_payment: colors.warning,
   pending: colors.warning,
   confirmed: colors.success,
   checked_in: colors.ink,
