@@ -199,7 +199,7 @@ export default function Asistente() {
         <BotonAtras />
         <View style={{ flex: 1 }}>
           <Texto variante="cuerpoFuerte" accessibilityRole="header" style={{ fontFamily: fonts.bold }}>
-            SanPedro
+            Parador San Pedro
           </Texto>
           <Texto variante="chico" tono="muted">
             Asistente virtual

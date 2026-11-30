@@ -36,7 +36,7 @@ const EAS_PROJECT_ID = '6406e279-85f1-4280-a53d-223f9b8f6c10';
 const EAS_OWNER = 'impactos-digitales';
 
 module.exports = () => ({
-  name: 'San Pedro',
+  name: 'Parador San Pedro',
   slug: 'parador-san-pedro',
   owner: EAS_OWNER,
   scheme: 'paradorsanpedro',
