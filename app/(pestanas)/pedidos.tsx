@@ -3,7 +3,8 @@
  * (`GET /pedidos`), los abiertos arriba como los manda el servidor.
  *
  * Sin cuenta se puede armar el carrito; para ver pedidos hay que entrar. La
- * lista se vuelve a pedir cada vez que se abre la pestaña.
+ * lista se vuelve a pedir cada vez que se abre la pestaña y, mientras hay uno
+ * en curso, cada 15 segundos.
  */
 
 import { router, useFocusEffect } from 'expo-router';
@@ -26,6 +27,9 @@ import { pesos, productos } from '../../src/lib/formato';
 import { colors, GUTTER, radius, space } from '../../src/theme';
 
 const POR_PAGINA = 30;
+
+/** Con un pedido en curso, la lista se vuelve a pedir cada tanto para ver el cambio de estado. */
+const CADA = 15_000;
 
 export default function Pedidos() {
   const { cuenta, cargando: cargandoSesion, sinConexion, recargar: recargarSesion } = useSesion();
@@ -139,10 +143,15 @@ function MisPedidos({ cuentaUuid }: { cuentaUuid: string }) {
     }
   }, []);
 
+  const hayAbiertos = (pedidos ?? []).some((p) => ABIERTOS.includes(p.status));
+
   useFocusEffect(
     useCallback(() => {
       void cargar();
-    }, [cargar]),
+      if (!hayAbiertos) return undefined;
+      const reloj = setInterval(() => void cargar(), CADA);
+      return () => clearInterval(reloj);
+    }, [cargar, hayAbiertos]),
   );
 
   const masAntiguos = async () => {

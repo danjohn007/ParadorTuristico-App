@@ -26,6 +26,7 @@ import {
   MapPin,
   Phone,
   Receipt,
+  ShoppingBag,
   SignIn,
   SignOut,
   Swap,
@@ -135,7 +136,7 @@ export default function Perfil() {
         {cuenta ? (
           <View style={{ gap: space[2] }}>
             <Fila icono={User} titulo="Mis datos" detalle={[cuenta.full_name, cuenta.phone ? telefono(cuenta.phone) : null].filter(Boolean).join(' · ')} onPress={() => router.push('/cuenta/datos')} />
-            <Fila icono={Receipt} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
+            <Fila icono={ShoppingBag} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
             <Fila icono={Bed} titulo="Mis reservaciones" detalle="Hotel" onPress={() => router.push('/reservaciones')} />
             <Fila icono={Receipt} titulo="Mis facturas" detalle="Pedir y bajar tus facturas" onPress={() => router.push('/facturas')} />
           </View>

@@ -35,6 +35,8 @@ export const colors = {
   success: '#15803D',
   warning: '#B45309',
   danger: '#B91C1C',
+  /** Fondo de «¡Tu pedido está listo!» en el Inicio. */
+  exitoSuave: '#EAF6EE',
 } as const;
 
 export type Colors = typeof colors;

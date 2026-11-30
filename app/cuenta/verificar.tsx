@@ -101,6 +101,9 @@ export default function Verificar() {
         <Texto tono="muted">
           Te mandamos un código de 6 dígitos a <Texto variante="cuerpoFuerte">{cuenta?.email ?? 'tu correo'}</Texto>. Vence en 15 minutos.
         </Texto>
+        <Texto variante="chico" tono="muted">
+          Puede tardar un par de minutos en llegar. Si no lo ves, revisa también la carpeta de spam o promociones.
+        </Texto>
       </View>
 
       <View style={{ gap: space[4] }}>

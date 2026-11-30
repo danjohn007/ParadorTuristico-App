@@ -81,11 +81,14 @@ export default function MisFacturas() {
                     {pesos(f.ticket_amount_cents)}
                   </Texto>
                 </View>
-                <Texto variante="chico" style={{ color: COLOR_FACTURA[f.status] }}>
-                  {f.status_label}
-                </Texto>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1], alignSelf: 'flex-start', paddingHorizontal: space[2], paddingVertical: 2, borderRadius: radius.pill, borderWidth: 1, borderColor: COLOR_FACTURA[f.status] }}>
+                  <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLOR_FACTURA[f.status] }} />
+                  <Texto variante="chico" style={{ color: COLOR_FACTURA[f.status], fontSize: 12 }}>
+                    {f.status_label}
+                  </Texto>
+                </View>
                 <Texto variante="chico" tono="muted" cifra numberOfLines={1}>
-                  {`${f.folio} · ${f.rfc} · ${diaCorto(f.ticket_date)}`}
+                  {`${f.folio} · ${diaCorto(f.ticket_date)} · ${f.rfc}`}
                 </Texto>
               </View>
               <CaretRight size={16} color={colors.muted} />

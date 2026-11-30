@@ -7,6 +7,9 @@
  * abre el directorio con solo los negocios que reciben pedidos (fase 2). «Mis
  * puntos» abre la pestaña Puntos, y las promociones vigentes del parador salen
  * en un carrusel (fase 5).
+ *
+ * Con sesión, debajo de la foto sale lo que el cliente tiene en curso: su
+ * pedido abierto y su próxima estancia (src/components/en-curso.tsx).
  */
 
 import { router } from 'expo-router';
@@ -20,6 +23,7 @@ import { Aviso, Cargando, ErrorCarga } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
 import { Bed, ChatCircleDots, Images, MapPin, ShoppingCart, Star, Storefront, Swap } from '../../src/components/iconos';
 import type { Icon } from '../../src/components/iconos';
+import { EnCurso } from '../../src/components/en-curso';
 import { Imagen } from '../../src/components/imagen';
 import { TarjetaDestacado } from '../../src/components/negocio';
 import { TarjetaPromocion } from '../../src/components/promocion';
@@ -192,6 +196,8 @@ function Contenido({
           ) : null}
         </View>
       </View>
+
+      <EnCurso />
 
       <View style={{ flexDirection: 'row', paddingHorizontal: GUTTER - space[2] }}>
         {accesos.map((a) => (
