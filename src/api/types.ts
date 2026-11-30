@@ -34,6 +34,8 @@ export interface ConfigGeneral {
   subtitle: string | null;
   /** Fase 4: si se puede pagar con tarjeta. Sin el campo (servidor viejo), no. */
   card_payments?: { orders: boolean; reservations: boolean };
+  /** Fase 4b: si se puede pagar con PayPal. Sin el campo, no. */
+  paypal_payments?: { orders: boolean; reservations: boolean };
   /** Fase 5: cómo se ganan y valen los puntos. Sin el campo, no hay puntos. */
   loyalty?: { enabled: boolean; cents_per_point: number; point_value_cents: number; max_discount_percent: number };
 }
@@ -228,7 +230,8 @@ export interface CheckEmail {
 /** `pending_payment` (fase 4): pidió con tarjeta y todavía no paga; el negocio aún no lo ve. */
 export type OrderStatus = 'pending_payment' | 'received' | 'preparing' | 'ready' | 'delivered' | 'cancelled';
 
-export type PaymentMethod = 'in_store' | 'card';
+/** `paypal`: fase 4b. */
+export type PaymentMethod = 'in_store' | 'card' | 'paypal';
 
 /** El pago con tarjeta (fase 4, docs/03-API.md §6). */
 export interface Payment {

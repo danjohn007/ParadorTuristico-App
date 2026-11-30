@@ -48,6 +48,7 @@ export { MinusIcon as Minus } from 'phosphor-react-native/src/icons/Minus';
 export { NavigationArrowIcon as NavigationArrow } from 'phosphor-react-native/src/icons/NavigationArrow';
 export { NotePencilIcon as NotePencil } from 'phosphor-react-native/src/icons/NotePencil';
 export { PackageIcon as Package } from 'phosphor-react-native/src/icons/Package';
+export { PaypalLogoIcon as PaypalLogo } from 'phosphor-react-native/src/icons/PaypalLogo';
 export { PencilSimpleIcon as PencilSimple } from 'phosphor-react-native/src/icons/PencilSimple';
 export { PhoneIcon as Phone } from 'phosphor-react-native/src/icons/Phone';
 export { PlusIcon as Plus } from 'phosphor-react-native/src/icons/Plus';

@@ -79,7 +79,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
   const [error, setError] = useState<string | null>(null);
   const cuarto = p.fulfillment === 'room';
   const abierto = ABIERTOS.includes(p.status);
-  const tarjeta = p.payment_method === 'card';
+  const enLinea = !!p.payment_method && p.payment_method !== 'in_store';
 
   const cancelar = async () => {
     setError(null);
@@ -111,7 +111,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {p.payment ? <FaltaPago pago={p.payment} que="pedido" /> : null}
+      {p.payment ? <FaltaPago pago={p.payment} que="pedido" metodo={p.payment_method} /> : null}
 
       {nuevo && p.status === 'received' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>
@@ -256,7 +256,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
             </Texto>
           </View>
         </View>
-        <ResumenPago pago={tarjeta ? (p.payment ?? null) : null} enLugar={cuarto ? 'Pagas en el negocio cuando te lo entreguen.' : 'Pagas en el negocio al recoger.'} />
+        <ResumenPago metodo={p.payment_method} pago={enLinea ? (p.payment ?? null) : null} enLugar={cuarto ? 'Pagas en el negocio cuando te lo entreguen.' : 'Pagas en el negocio al recoger.'} />
         <Texto variante="chico" tono="muted" cifra>
           Pedido hecho: {fechaHora(p.created_at)}
         </Texto>

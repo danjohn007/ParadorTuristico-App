@@ -35,7 +35,7 @@ import { Campo } from '../src/components/campo';
 import { Contador } from '../src/components/contador';
 import { Aviso, Cargando } from '../src/components/estados';
 import { Formulario } from '../src/components/formulario';
-import { OpcionesPago, pagarEnStripe } from '../src/components/pago';
+import { abrirPago, metodoValido, OpcionesPago } from '../src/components/pago';
 import { Check, Clock, Door, ForkKnife, HandCoins, NotePencil, ShoppingBag, ShoppingCart, Star, Storefront } from '../src/components/iconos';
 import type { Icon } from '../src/components/iconos';
 import { Imagen } from '../src/components/imagen';
@@ -67,7 +67,9 @@ export default function Carrito() {
 
   const config = useConfig();
   const conTarjeta = config.data?.card_payments?.orders === true;
+  const conPaypal = config.data?.paypal_payments?.orders === true;
   const [metodo, setMetodo] = useState<PaymentMethod>('in_store');
+  const pago = metodoValido(metodo, conTarjeta, conPaypal);
   const [usarPuntos, setUsarPuntos] = useState(false);
   const lealtad = config.data?.loyalty;
   const misPuntos = useCarga(cuenta && lealtad?.enabled ? `puntos:${cuenta.uuid}` : null, obtenerPuntos);
@@ -144,13 +146,13 @@ export default function Carrito() {
         ...(entrega === 'room' ? { room_number: cuarto } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
-        ...(conTarjeta && metodo === 'card' ? { payment_method: 'card' as const } : {}),
+        ...(pago !== 'in_store' ? { payment_method: pago } : {}),
         ...(puntosUsados > 0 ? { points: puntosUsados } : {}),
       });
 
       carrito.vaciar();
       router.replace({ pathname: '/pedido/[uuid]', params: { uuid: pedido.uuid, nuevo: '1' } });
-      if (pedido.payment?.checkout_url) pagarEnStripe(pedido.payment.checkout_url);
+      if (pedido.payment?.checkout_url) abrirPago(pedido.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
 
@@ -186,9 +188,10 @@ export default function Carrito() {
         setProblema({ titulo: 'No se usaron tus puntos', texto: `${err.message} Quitamos el descuento: vuelve a mandarlo.` });
         return;
       case 'card_unavailable':
+      case 'paypal_unavailable':
       case 'payment_unavailable':
         setMetodo('in_store');
-        setProblema({ titulo: 'No se pudo pagar con tarjeta', texto: `${err.message} Lo cambiamos a «Pagar en el negocio»: vuelve a mandarlo.` });
+        setProblema({ titulo: 'No se pudo pagar en línea', texto: `${err.message} Lo cambiamos a «Pagar en el negocio»: vuelve a mandarlo.` });
         return;
       case 'products_unavailable': {
         const lista = Array.isArray(err.extra.products) ? (err.extra.products as unknown[]).filter((x): x is string => typeof x === 'string') : [];
@@ -270,7 +273,7 @@ export default function Carrito() {
         </Texto>
       </View>
       <Boton
-        titulo={!cuenta ? 'Entrar para pedir' : enviando ? 'Mandando tu pedido…' : conTarjeta && metodo === 'card' ? 'Pedir y pagar' : 'Mandar pedido'}
+        titulo={!cuenta ? 'Entrar para pedir' : enviando ? 'Mandando tu pedido…' : pago !== 'in_store' ? 'Pedir y pagar' : 'Mandar pedido'}
         icono={ShoppingBag}
         cargando={enviando}
         desactivado={bloqueado}
@@ -361,11 +364,12 @@ export default function Carrito() {
         <Texto variante="subtitulo" accessibilityRole="header">
           Pago
         </Texto>
-        {conTarjeta ? (
+        {conTarjeta || conPaypal ? (
           <OpcionesPago
-            metodo={metodo}
+            metodo={pago}
             onCambio={setMetodo}
-            conTarjeta={{ titulo: 'Pagar con tarjeta', detalle: 'En la página segura de Stripe. El negocio empieza tu pedido en cuanto pagas.' }}
+            conTarjeta={conTarjeta ? { titulo: 'Pagar con tarjeta', detalle: 'En la página segura de Stripe. El negocio empieza tu pedido en cuanto pagas.' } : undefined}
+            conPaypal={conPaypal ? { titulo: 'Pagar con PayPal', detalle: 'Con tu cuenta de PayPal. El negocio empieza tu pedido en cuanto pagas.' } : undefined}
             enLugar={{ titulo: 'Pagar en el negocio', detalle: entrega === 'room' ? 'Pagas cuando te lo entreguen en tu habitación.' : 'Pagas al recoger tu pedido en el mostrador.' }}
           />
         ) : (

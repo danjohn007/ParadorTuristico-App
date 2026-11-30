@@ -80,7 +80,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
     setError(null);
     const si = await confirmar(
       '¿Cancelar tu reservación?',
-      `Se libera tu habitación del ${diaLargo(r.check_in)}. ${r.paid ? 'Te devolvemos todo a tu tarjeta.' : 'No tiene costo.'}`,
+      `Se libera tu habitación del ${diaLargo(r.check_in)}. ${r.paid ? 'Te devolvemos todo lo que pagaste.' : 'No tiene costo.'}`,
       'Sí, cancelar',
       true,
     );
@@ -119,7 +119,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {r.payment ? <FaltaPago pago={r.payment} que="reservación" /> : null}
+      {r.payment ? <FaltaPago pago={r.payment} que="reservación" metodo={r.payment_method} /> : null}
 
       {nueva && r.status !== 'cancelled' && r.status !== 'pending_payment' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>
@@ -193,7 +193,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
             {pesos(r.total_cents)}
           </Texto>
         </View>
-        <ResumenPago pago={r.payment_method === 'card' ? (r.payment ?? null) : null} enLugar="Pagas en recepción al llegar." />
+        <ResumenPago metodo={r.payment_method} pago={r.payment_method && r.payment_method !== 'in_store' ? (r.payment ?? null) : null} enLugar="Pagas en recepción al llegar." />
         <Texto variante="chico" tono="muted" cifra>
           Reservaste: {fechaHora(r.created_at)}
         </Texto>
@@ -218,7 +218,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
         <View style={{ gap: space[1] }}>
           <Boton titulo="Cancelar reservación" variante="borde" peligro cargando={cancelando} onPress={() => void cancelar()} />
           <Texto variante="chico" tono="muted" centro>
-            {r.status === 'pending_payment' ? 'Todavía no pagas: no se cobra nada.' : r.paid ? 'Te devolvemos todo a tu tarjeta.' : 'Sin costo hasta un día antes de tu llegada.'}
+            {r.status === 'pending_payment' ? 'Todavía no pagas: no se cobra nada.' : r.paid ? 'Te devolvemos todo lo que pagaste.' : 'Sin costo hasta un día antes de tu llegada.'}
           </Texto>
         </View>
       ) : null}

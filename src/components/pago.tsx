@@ -1,8 +1,9 @@
 /**
- * Pagar con tarjeta (fase 4): elegir cómo pagar, el aviso de «Falta tu pago»
- * con su botón, y ponerse al día al regresar de la página de pago.
+ * Pagar en línea (fase 4: tarjeta; 4b: PayPal): elegir cómo pagar, el aviso
+ * de «Falta tu pago» con su botón, y ponerse al día al regresar de la página
+ * de pago.
  *
- * Se paga en la página de Stripe (Checkout), en el navegador del teléfono, no
+ * Se paga en la página de Stripe (Checkout) o de PayPal, en el navegador del teléfono, no
  * con un formulario dentro de la app: así no hace falta un build nuevo y los
  * datos de la tarjeta nunca pasan por nosotros. Stripe regresa a
  * `/pago/{uuid}` en el servidor, que trae el botón «Regresar a la app»
@@ -18,13 +19,16 @@ import { abrir } from '../lib/abrir';
 import { hora, pesos } from '../lib/formato';
 import { colors, radius, space } from '../theme';
 import { Boton } from './boton';
-import { CreditCard, HandCoins } from './iconos';
+import { CreditCard, HandCoins, PaypalLogo } from './iconos';
 import type { Icon } from './iconos';
 import { Texto } from './texto';
 
-export function pagarEnStripe(url: string): void {
+/** Abre la página de pago (Stripe o PayPal). */
+export function abrirPago(url: string): void {
   void abrir(url, 'la página de pago');
 }
+
+const NOMBRE: Record<string, string> = { card: 'tarjeta', paypal: 'PayPal' };
 
 /** Vuelve a pedir cuando la app regresa al frente (por ejemplo, de la página de pago). */
 export function useAlVolver(recargar: () => void): void {
@@ -39,25 +43,39 @@ export function useAlVolver(recargar: () => void): void {
   }, []);
 }
 
-/** Las dos opciones: en el lugar o con tarjeta. */
+/** Las opciones: con tarjeta y con PayPal (las que estén encendidas) y en el lugar. */
 export function OpcionesPago({
   metodo,
   onCambio,
   enLugar,
   conTarjeta,
+  conPaypal,
 }: {
   metodo: PaymentMethod;
   onCambio: (m: PaymentMethod) => void;
   /** «Pagas al recoger tu pedido en el mostrador.» */
   enLugar: { titulo: string; detalle: string };
-  conTarjeta: { titulo: string; detalle: string };
+  conTarjeta?: { titulo: string; detalle: string };
+  conPaypal?: { titulo: string; detalle: string };
 }) {
   return (
     <View accessibilityRole="radiogroup" style={{ gap: space[2] }}>
-      <Opcion icono={CreditCard} {...conTarjeta} activa={metodo === 'card'} onPress={() => onCambio('card')} />
+      {conTarjeta ? <Opcion icono={CreditCard} {...conTarjeta} activa={metodo === 'card'} onPress={() => onCambio('card')} /> : null}
+      {conPaypal ? <Opcion icono={PaypalLogo} {...conPaypal} activa={metodo === 'paypal'} onPress={() => onCambio('paypal')} /> : null}
       <Opcion icono={HandCoins} {...enLugar} activa={metodo === 'in_store'} onPress={() => onCambio('in_store')} />
     </View>
   );
+}
+
+/**
+ * La forma de pago que vale: la elegida si sigue encendida; si no, `inicial`
+ * (si está encendida) o pagar en el lugar.
+ */
+export function metodoValido(elegido: PaymentMethod, tarjeta: boolean, paypal: boolean, inicial: PaymentMethod = 'in_store'): PaymentMethod {
+  const sirve = (m: PaymentMethod) => m === 'in_store' || (m === 'card' && tarjeta) || (m === 'paypal' && paypal);
+  if (sirve(elegido)) return elegido;
+  if (sirve(inicial)) return inicial;
+  return tarjeta ? 'card' : paypal ? 'paypal' : 'in_store';
 }
 
 function Opcion({ icono: IconoOpcion, titulo, detalle, activa, onPress }: { icono: Icon; titulo: string; detalle: string; activa: boolean; onPress: () => void }) {
@@ -93,7 +111,7 @@ function Opcion({ icono: IconoOpcion, titulo, detalle, activa, onPress }: { icon
 }
 
 /** «Falta tu pago»: el botón que reabre la página de Stripe y hasta qué hora se puede. */
-export function FaltaPago({ pago, que }: { pago: Payment; que: string }) {
+export function FaltaPago({ pago, que, metodo }: { pago: Payment; que: string; metodo?: PaymentMethod }) {
   if (pago.status !== 'pending' || !pago.checkout_url) return null;
   const url = pago.checkout_url;
 
@@ -108,13 +126,13 @@ export function FaltaPago({ pago, que }: { pago: Payment; que: string }) {
           </Texto>
         </View>
       </View>
-      <Boton titulo={`Pagar ${pesos(pago.amount_cents)} con tarjeta`} icono={CreditCard} onPress={() => pagarEnStripe(url)} />
+      <Boton titulo={`Pagar ${pesos(pago.amount_cents)} con ${NOMBRE[metodo ?? 'card'] ?? 'tarjeta'}`} icono={metodo === 'paypal' ? PaypalLogo : CreditCard} onPress={() => abrirPago(url)} />
     </View>
   );
 }
 
 /** Cómo quedó lo pagado: «Pagado con tarjeta», o lo que se devolvió. */
-export function ResumenPago({ pago, enLugar }: { pago: Payment | null | undefined; enLugar: string }) {
+export function ResumenPago({ pago, enLugar, metodo }: { pago: Payment | null | undefined; enLugar: string; metodo?: PaymentMethod }) {
   if (!pago) {
     return (
       <View style={{ flexDirection: 'row', gap: space[2], alignItems: 'center' }}>
@@ -126,15 +144,16 @@ export function ResumenPago({ pago, enLugar }: { pago: Payment | null | undefine
     );
   }
 
+  const con = NOMBRE[metodo ?? 'card'] ?? 'tarjeta';
   const texto =
     pago.status === 'refunded'
-      ? `Te devolvimos ${pesos(pago.refunded_cents)} a tu tarjeta. Según tu banco, se ve en 5 a 10 días.`
+      ? `Te devolvimos ${pesos(pago.refunded_cents)} a tu ${metodo === 'paypal' ? 'cuenta de PayPal' : 'tarjeta'}. Se ve en unos días.`
       : pago.status === 'partially_refunded'
-        ? `Pagado con tarjeta. Te devolvimos ${pesos(pago.refunded_cents)}.`
+        ? `Pagado con ${con}. Te devolvimos ${pesos(pago.refunded_cents)}.`
         : pago.status === 'paid'
-          ? 'Pagado con tarjeta. No pagas nada más.'
+          ? `Pagado con ${con}. No pagas nada más.`
           : pago.status === 'pending'
-            ? 'Pago con tarjeta pendiente.'
+            ? `Pago con ${con} pendiente.`
             : 'No se completó el pago: no se cobró nada.';
 
   return (

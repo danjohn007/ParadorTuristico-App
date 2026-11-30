@@ -31,7 +31,7 @@ import { Aviso } from '../../../src/components/estados';
 import { Formulario } from '../../../src/components/formulario';
 import { Bed, HandCoins, MagnifyingGlass, Phone, Users, WhatsappLogo } from '../../../src/components/iconos';
 import { Imagen } from '../../../src/components/imagen';
-import { OpcionesPago, pagarEnStripe } from '../../../src/components/pago';
+import { abrirPago, metodoValido, OpcionesPago } from '../../../src/components/pago';
 import { Texto } from '../../../src/components/texto';
 import { useSesion } from '../../../src/cuenta/sesion';
 import { abrir } from '../../../src/lib/abrir';
@@ -76,7 +76,9 @@ export default function Reservar() {
   const tel = h?.phone ?? parador.data?.phone ?? config.data?.phone ?? null;
   const pideTelefono = !!cuenta && !cuenta.phone;
   const conTarjeta = config.data?.card_payments?.reservations === true;
-  const pagaConTarjeta = conTarjeta && metodo === 'card';
+  const conPaypal = config.data?.paypal_payments?.reservations === true;
+  const pago = metodoValido(metodo, conTarjeta, conPaypal, 'card');
+  const pagaEnLinea = pago !== 'in_store';
 
   const cambiarFechas = (a: string | null, b: string | null) => {
     setLlegada(a);
@@ -136,10 +138,10 @@ export default function Reservar() {
         ...(pideTelefono ? { phone: fono } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
-        ...(pagaConTarjeta ? { payment_method: 'card' as const } : {}),
+        ...(pagaEnLinea ? { payment_method: pago } : {}),
       });
       router.replace({ pathname: '/reservacion/[uuid]', params: { uuid: r.uuid, nueva: '1' } });
-      if (r.payment?.checkout_url) pagarEnStripe(r.payment.checkout_url);
+      if (r.payment?.checkout_url) abrirPago(r.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
       if (!err.isNetwork) ref.current = Crypto.randomUUID();
@@ -162,9 +164,10 @@ export default function Reservar() {
         setProblema({ titulo: 'Reservaciones en pausa', texto: err.message });
         return;
       case 'card_unavailable':
+      case 'paypal_unavailable':
       case 'payment_unavailable':
         setMetodo('in_store');
-        setProblema({ titulo: 'No se pudo pagar con tarjeta', texto: `${err.message} Lo cambiamos a «Pagar al llegar»: vuelve a reservar.` });
+        setProblema({ titulo: 'No se pudo pagar en línea', texto: `${err.message} Lo cambiamos a «Pagar al llegar»: vuelve a reservar.` });
         return;
       case 'too_many_open_reservations':
         setProblema({ titulo: 'Ya tienes reservaciones', texto: err.message, accion: { titulo: 'Ver mis reservaciones', onPress: () => router.push('/reservaciones') } });
@@ -209,7 +212,7 @@ export default function Reservar() {
               {pesos(habitacion.total_cents)}
             </Texto>
           </View>
-          <Boton titulo={!cuenta ? 'Entrar para reservar' : enviando ? 'Reservando…' : pagaConTarjeta ? 'Reservar y pagar' : 'Reservar'} icono={Bed} cargando={enviando} onPress={() => void mandar()} />
+          <Boton titulo={!cuenta ? 'Entrar para reservar' : enviando ? 'Reservando…' : pagaEnLinea ? 'Reservar y pagar' : 'Reservar'} icono={Bed} cargando={enviando} onPress={() => void mandar()} />
         </>
       ) : (
         <Boton
@@ -333,11 +336,12 @@ export default function Reservar() {
             placeholder="Llego tarde, viajo con mascota…"
             multiline
           />
-          {conTarjeta ? (
+          {conTarjeta || conPaypal ? (
             <OpcionesPago
-              metodo={metodo}
+              metodo={pago}
               onCambio={setMetodo}
-              conTarjeta={{ titulo: 'Pagar ahora con tarjeta', detalle: 'Tu reservación queda confirmada al momento. Si cancelas antes del día de llegada, te devolvemos todo.' }}
+              conTarjeta={conTarjeta ? { titulo: 'Pagar ahora con tarjeta', detalle: 'Tu reservación queda confirmada al momento. Si cancelas antes del día de llegada, te devolvemos todo.' } : undefined}
+              conPaypal={conPaypal ? { titulo: 'Pagar ahora con PayPal', detalle: 'Con tu cuenta de PayPal. Queda confirmada al momento.' } : undefined}
               enLugar={{ titulo: 'Pagar al llegar', detalle: 'En recepción. Recepción confirma tu reservación.' }}
             />
           ) : (
