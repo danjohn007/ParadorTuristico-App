@@ -243,6 +243,12 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
             <Texto tono="muted">Subtotal</Texto>
             <Texto cifra>{pesos(p.subtotal_cents)}</Texto>
           </View>
+          {(p.discount_cents ?? 0) > 0 ? (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Texto tono="muted">{`Pagado con ${p.points_used ?? 0} puntos`}</Texto>
+              <Texto cifra>{`−${pesos(p.discount_cents ?? 0)}`}</Texto>
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <Texto variante="subtitulo">Total</Texto>
             <Texto variante="titulo" cifra>

@@ -34,6 +34,8 @@ export interface ConfigGeneral {
   subtitle: string | null;
   /** Fase 4: si se puede pagar con tarjeta. Sin el campo (servidor viejo), no. */
   card_payments?: { orders: boolean; reservations: boolean };
+  /** Fase 5: cómo se ganan y valen los puntos. Sin el campo, no hay puntos. */
+  loyalty?: { enabled: boolean; cents_per_point: number; point_value_cents: number; max_discount_percent: number };
 }
 
 /** `GET /paradores` (cada elemento). */
@@ -104,6 +106,8 @@ export interface ParadorDetalle extends Parador {
   hotel: BusinessSummary | null;
   /** Hasta 8, exteriores primero. */
   photos: Photo[];
+  /** Fase 5: las promociones vigentes hoy. */
+  promotions?: Promocion[];
 }
 
 export interface Product {
@@ -274,6 +278,9 @@ export interface Order extends OrderSummary {
   notes: string | null;
   items: OrderItem[];
   subtotal_cents: number;
+  /** Fase 5: puntos usados y lo que descontaron (total = subtotal − descuento). */
+  points_used?: number;
+  discount_cents?: number;
   payment_method?: PaymentMethod;
   /** Solo con tarjeta. */
   payment?: Payment | null;
@@ -299,6 +306,8 @@ export interface NuevoPedido {
   notes?: string;
   /** uuid v4 por intento de compra: el mismo intento dos veces es el mismo pedido. */
   client_ref?: string;
+  /** Fase 5: cuántos puntos usar. El servidor usa los que quepan (`points_used`). */
+  points?: number;
   /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
   payment_method?: PaymentMethod;
 }
@@ -387,4 +396,85 @@ export interface NuevaReservacion {
   client_ref?: string;
   /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
   payment_method?: PaymentMethod;
+}
+
+// ---------------------------------------------------------------------------
+//  Lealtad y promociones (fase 5, docs/03-API.md §7)
+// ---------------------------------------------------------------------------
+
+export interface Promocion {
+  uuid: string;
+  title: string;
+  description: string | null;
+  image_url: string | null;
+  /** El negocio donde aplica; `null` = todo el parador (o los dos). */
+  business: { uuid: string; name: string; slug: string } | null;
+  /** "YYYY-MM-DD", hora del centro de México. */
+  starts_on: string;
+  ends_on: string;
+  /** `info`: aviso que el negocio aplica en su mostrador. `points_multiplier`: puntos ×`multiplier`. */
+  kind: 'info' | 'points_multiplier' | string;
+  multiplier: number | null;
+  sample: boolean;
+}
+
+export interface NivelLealtad {
+  name: string;
+  min_points: number;
+  perks: string[];
+}
+
+export interface MovimientoPuntos {
+  kind: 'earn' | 'redeem' | 'refund' | 'adjust';
+  /** Con signo. */
+  points: number;
+  /** «Pedido PD-1005 · Cafetería», «Canje: Helado gratis». */
+  label: string;
+  created_at: string;
+}
+
+/** `GET /puntos`. */
+export interface MisPuntos {
+  enabled: boolean;
+  balance: number;
+  /** Los ganados en total: deciden el nivel. */
+  lifetime: number;
+  /** «SP-7K3Q9M»: se enseña en caja para sumar los puntos de un ticket. */
+  member_code: string;
+  level: NivelLealtad | null;
+  next_level: NivelLealtad | null;
+  to_next_level: number | null;
+  /** 0 a 1, hacia el siguiente nivel. */
+  progress: number;
+  cents_per_point: number;
+  point_value_cents: number;
+  max_discount_percent: number;
+  history: MovimientoPuntos[];
+}
+
+export interface Beneficio {
+  uuid: string;
+  name: string;
+  description: string | null;
+  cost_points: number;
+  photo_url: string | null;
+  /** Dónde se entrega; `null` = en cualquier negocio. */
+  business: { uuid: string; name: string } | null;
+  /** `false` = se agotó. */
+  available: boolean;
+  sample: boolean;
+}
+
+export interface Canje {
+  uuid: string;
+  /** «CJ-7K3Q9M»: se enseña en el negocio. */
+  code: string;
+  name: string;
+  cost_points: number;
+  status: 'issued' | 'used' | 'cancelled';
+  status_label: string;
+  business: { uuid: string; name: string } | null;
+  photo_url: string | null;
+  created_at: string;
+  used_at: string | null;
 }

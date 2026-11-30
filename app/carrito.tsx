@@ -9,6 +9,8 @@
  *    al pedido, que dice «Falta tu pago» hasta que se paga. No se pinta PayPal
  *    ni Mercado Pago (docs/00-PLAN.md §4.7).
  *  · Pedir exige cuenta: sin sesión, manda a «Entrar» y regresa aquí.
+ *  · Con puntos (fase 5) se paga una parte: los que quepan según `/config`
+ *    (`max_discount_percent`). El servidor decide cuántos usa (`points_used`).
  *  · `client_ref`: uno por intento de compra. Se reusa si se reintenta tras
  *    una falla de red (el servidor devuelve el mismo pedido si el primero sí
  *    llegó); se cambia tras un «no» del servidor, que no creó nada.
@@ -24,6 +26,7 @@ import { Pressable, View } from 'react-native';
 import { obtenerNegocio } from '../src/api/catalogo';
 import { ApiError } from '../src/api/client';
 import { pedir } from '../src/api/pedidos';
+import { obtenerPuntos } from '../src/api/puntos';
 import type { Fulfillment, Negocio, PaymentMethod } from '../src/api/types';
 import { MAX_CANTIDAD, useCarrito } from '../src/carrito/contexto';
 import type { LineaCarrito } from '../src/carrito/contexto';
@@ -33,7 +36,7 @@ import { Contador } from '../src/components/contador';
 import { Aviso, Cargando } from '../src/components/estados';
 import { Formulario } from '../src/components/formulario';
 import { OpcionesPago, pagarEnStripe } from '../src/components/pago';
-import { Clock, Door, ForkKnife, HandCoins, NotePencil, ShoppingBag, ShoppingCart, Storefront } from '../src/components/iconos';
+import { Check, Clock, Door, ForkKnife, HandCoins, NotePencil, ShoppingBag, ShoppingCart, Star, Storefront } from '../src/components/iconos';
 import type { Icon } from '../src/components/iconos';
 import { Imagen } from '../src/components/imagen';
 import { EstadoVacio } from '../src/components/pantalla';
@@ -65,6 +68,9 @@ export default function Carrito() {
   const config = useConfig();
   const conTarjeta = config.data?.card_payments?.orders === true;
   const [metodo, setMetodo] = useState<PaymentMethod>('in_store');
+  const [usarPuntos, setUsarPuntos] = useState(false);
+  const lealtad = config.data?.loyalty;
+  const misPuntos = useCarga(cuenta && lealtad?.enabled ? `puntos:${cuenta.uuid}` : null, obtenerPuntos);
   const [entrega, setEntrega] = useState<Fulfillment>('pickup');
   const [habitacion, setHabitacion] = useState('');
   const [nota, setNota] = useState('');
@@ -139,6 +145,7 @@ export default function Carrito() {
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
         ...(conTarjeta && metodo === 'card' ? { payment_method: 'card' as const } : {}),
+        ...(puntosUsados > 0 ? { points: puntosUsados } : {}),
       });
 
       carrito.vaciar();
@@ -171,6 +178,12 @@ export default function Carrito() {
         return;
       case 'orders_disabled':
         setProblema({ titulo: 'Pedidos en pausa', texto: err.message });
+        return;
+      case 'not_enough_points':
+      case 'loyalty_disabled':
+        setUsarPuntos(false);
+        misPuntos.recargar();
+        setProblema({ titulo: 'No se usaron tus puntos', texto: `${err.message} Quitamos el descuento: vuelve a mandarlo.` });
         return;
       case 'card_unavailable':
       case 'payment_unavailable':
@@ -234,6 +247,14 @@ export default function Carrito() {
 
   const bloqueado = cerrado || noRecibe;
 
+  // Los puntos que caben: hasta `max_discount_percent` del pedido y hasta el saldo.
+  const saldo = misPuntos.data?.balance ?? 0;
+  const valor = lealtad?.point_value_cents ?? 0;
+  const caben = lealtad?.enabled && valor > 0 ? Math.min(saldo, Math.floor(Math.floor((carrito.total_cents * lealtad.max_discount_percent) / 100) / valor)) : 0;
+  const puntosUsados = usarPuntos ? caben : 0;
+  const descuento = puntosUsados * valor;
+  const aPagar = carrito.total_cents - descuento;
+
   // El problema va abajo, junto al botón: al final del scroll no se veía (revisión a 390 px).
   const pie = (
     <View style={{ gap: space[3] }}>
@@ -244,8 +265,8 @@ export default function Carrito() {
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <Texto variante="subtitulo">Total</Texto>
-        <Texto variante="titulo" cifra accessibilityLabel={`Total ${pesos(carrito.total_cents)}`}>
-          {pesos(carrito.total_cents)}
+        <Texto variante="titulo" cifra accessibilityLabel={`Total ${pesos(aPagar)}`}>
+          {pesos(aPagar)}
         </Texto>
       </View>
       <Boton
@@ -360,7 +381,27 @@ export default function Carrito() {
         )}
       </View>
 
+      {caben > 0 ? (
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: usarPuntos }}
+          accessibilityLabel={`Usar ${caben} puntos: menos ${pesos(caben * valor)}`}
+          onPress={() => setUsarPuntos((u) => !u)}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: usarPuntos ? 2 : 1, borderColor: usarPuntos ? colors.primary : colors.border, backgroundColor: pressed ? colors.surface : colors.bg })}
+        >
+          <Star size={24} weight={usarPuntos ? 'fill' : 'regular'} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <Texto variante="cuerpoFuerte">{`Usar ${caben.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')} puntos`}</Texto>
+            <Texto variante="chico" tono="muted">{`Te descuentan ${pesos(caben * valor)}. Tienes ${saldo.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.`}</Texto>
+          </View>
+          <View style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: usarPuntos ? colors.primary : colors.border, backgroundColor: usarPuntos ? colors.primary : colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+            {usarPuntos ? <Check size={16} weight="bold" color={colors.onPrimary} /> : null}
+          </View>
+        </Pressable>
+      ) : null}
+
       <Fila etiqueta={`Subtotal (${productos(carrito.piezas)})`} valor={pesos(carrito.total_cents)} />
+      {descuento > 0 ? <Fila etiqueta={`Puntos (${puntosUsados})`} valor={`−${pesos(descuento)}`} /> : null}
     </Formulario>
   );
 }

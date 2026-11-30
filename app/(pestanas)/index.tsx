@@ -3,11 +3,10 @@
  * parador con la frase de `/config`, los cuatro accesos y los negocios
  * destacados.
  *
- * «Ver directorio» y «Reservar hotel» ya llevan a su pantalla (en esta fase el
- * hotel se ve y se reserva por WhatsApp). «Hacer pedido» abre el directorio
- * con solo los negocios que reciben pedidos (fase 2). «Mis puntos» todavía no
- * existe: al tocarlo se dice en qué fase llega. El banner de promociones llega
- * con los puntos (fase 5).
+ * «Ver directorio» y «Reservar hotel» llevan a su pantalla. «Hacer pedido»
+ * abre el directorio con solo los negocios que reciben pedidos (fase 2). «Mis
+ * puntos» abre la pestaña Puntos, y las promociones vigentes del parador salen
+ * en un carrusel (fase 5).
  */
 
 import { router } from 'expo-router';
@@ -23,6 +22,7 @@ import { Bed, Images, MapPin, ShoppingCart, Star, Storefront, Swap } from '../..
 import type { Icon } from '../../src/components/iconos';
 import { Imagen } from '../../src/components/imagen';
 import { TarjetaDestacado } from '../../src/components/negocio';
+import { TarjetaPromocion } from '../../src/components/promocion';
 import { Texto } from '../../src/components/texto';
 import { useConfig, useParador } from '../../src/parador/contexto';
 import { colors, GUTTER, radius, space } from '../../src/theme';
@@ -140,7 +140,14 @@ function Contenido({
         router.push('/directorio');
       },
     },
-    { titulo: 'Mis puntos', icono: Star, onPress: () => setAviso('«Mis puntos» llega en la fase 5.') },
+    {
+      titulo: 'Mis puntos',
+      icono: Star,
+      onPress: () => {
+        setAviso(null);
+        router.navigate('/puntos');
+      },
+    },
   ];
 
   return (
@@ -195,6 +202,27 @@ function Contenido({
       {aviso ? (
         <View style={{ paddingHorizontal: GUTTER, marginTop: -space[2] }}>
           <Aviso texto={aviso} />
+        </View>
+      ) : null}
+
+      {(parador.promotions ?? []).length > 0 ? (
+        <View style={{ gap: space[3] }}>
+          <Texto variante="subtitulo" accessibilityRole="header" style={{ paddingHorizontal: GUTTER }}>
+            Promociones
+          </Texto>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: GUTTER, gap: space[3] }}>
+            {(parador.promotions ?? []).map((pr) => {
+              const negocio = pr.business;
+              return (
+                <TarjetaPromocion
+                  key={pr.uuid}
+                  promocion={pr}
+                  ancho={Math.min(340, Math.round(width * 0.82))}
+                  onPress={negocio ? () => router.push({ pathname: '/negocio/[uuid]', params: { uuid: negocio.uuid } }) : undefined}
+                />
+              );
+            })}
+          </ScrollView>
         </View>
       ) : null}
 

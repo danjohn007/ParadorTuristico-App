@@ -32,6 +32,8 @@ export { FacebookLogoIcon as FacebookLogo } from 'phosphor-react-native/src/icon
 export { ForkKnifeIcon as ForkKnife } from 'phosphor-react-native/src/icons/ForkKnife';
 export { GasPumpIcon as GasPump } from 'phosphor-react-native/src/icons/GasPump';
 export { HamburgerIcon as Hamburger } from 'phosphor-react-native/src/icons/Hamburger';
+export { GiftIcon as Gift } from 'phosphor-react-native/src/icons/Gift';
+export { TicketIcon as Ticket } from 'phosphor-react-native/src/icons/Ticket';
 export { HandCoinsIcon as HandCoins } from 'phosphor-react-native/src/icons/HandCoins';
 export { HouseIcon as House } from 'phosphor-react-native/src/icons/House';
 export { IceCreamIcon as IceCream } from 'phosphor-react-native/src/icons/IceCream';
