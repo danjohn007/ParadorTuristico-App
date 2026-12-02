@@ -55,6 +55,9 @@ module.exports = () => ({
     bundleIdentifier: 'digital.idactivos.paradorsanpedro',
     infoPlist: {
       ITSAppUsesNonExemptEncryption: false,
+      // La hoja de pago de Stripe (1.1.0) trae «escanear tarjeta» con la cámara.
+      // Sin este texto Apple rechaza el build (ITMS-90683), aunque no se use.
+      NSCameraUsageDescription: 'La cámara se usa para escanear tu tarjeta al pagar, si tú lo eliges.',
     },
     // Siempre un objeto: con `config: undefined`, el @expo/config que trae EAS
     // truena (visto en ID Gym, 2026-11-10). Solo HTTPS estándar.
