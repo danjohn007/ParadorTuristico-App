@@ -38,6 +38,8 @@ export interface ConfigGeneral {
   paypal_payments?: { orders: boolean; reservations: boolean };
   /** Fase 5: cómo se ganan y valen los puntos. Sin el campo, no hay puntos. */
   loyalty?: { enabled: boolean; cents_per_point: number; point_value_cents: number; max_discount_percent: number };
+  /** Fase 7: las páginas legales del sitio. Sin el campo (servidor viejo), no se enlazan. */
+  legal?: { privacy_url: string; terms_url: string; delete_account_url: string; updated_on: string };
 }
 
 /** `GET /paradores` (cada elemento). */
@@ -201,6 +203,43 @@ export interface Account {
   has_password: boolean;
   /** Slug del último parador que eligió. */
   home_parador: string | null;
+  /** Fase 7: aceptó recibir promociones por push. Sin el campo (servidor viejo), no. */
+  promo_push?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+//  Fase 7 · Avisos y textos legales (docs/03-API.md §9)
+// ---------------------------------------------------------------------------
+
+/** Un aviso de `GET /avisos`: lo mismo que llegó por push. */
+export interface Aviso {
+  id: number;
+  /** `order`, `reservation`, `invoice`, `promo`… */
+  kind: string;
+  title: string;
+  body: string;
+  /** Lo que abre la pantalla: `{ type, order | reservation | invoice | promotion }`. */
+  data: Record<string, unknown>;
+  read: boolean;
+  /** ISO en UTC. */
+  created_at: string;
+}
+
+export interface Avisos {
+  items: Aviso[];
+  unread: number;
+}
+
+/** `GET /legal/{doc}`. */
+export interface DocumentoLegal {
+  key: 'privacidad' | 'terminos';
+  title: string;
+  /** YYYY-MM-DD. */
+  updated_on: string;
+  /** La misma página en el sitio. */
+  url: string;
+  /** `h` subtítulo, `p` párrafo, `li` punto de una lista. */
+  blocks: { type: 'h' | 'p' | 'li'; text: string }[];
 }
 
 export interface Tokens {

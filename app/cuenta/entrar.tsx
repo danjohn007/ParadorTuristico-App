@@ -228,7 +228,20 @@ export default function Entrar() {
               <Boton titulo="¿Olvidaste tu contraseña?" variante="texto" onPress={() => router.push({ pathname: '/cuenta/olvide', params: { email: correo } })} />
             </>
           ) : (
-            <Boton titulo="Crear cuenta" cargando={enviando} onPress={alRegistrarse} />
+            <>
+              <Boton titulo="Crear cuenta" cargando={enviando} onPress={alRegistrarse} />
+              <Texto variante="chico" tono="muted" centro>
+                Al crear tu cuenta aceptas los{' '}
+                <Texto variante="chico" tono="primary" accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terminos' } })}>
+                  términos
+                </Texto>{' '}
+                y el{' '}
+                <Texto variante="chico" tono="primary" accessibilityRole="link" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })}>
+                  aviso de privacidad
+                </Texto>
+                .
+              </Texto>
+            </>
           )}
         </View>
       )}

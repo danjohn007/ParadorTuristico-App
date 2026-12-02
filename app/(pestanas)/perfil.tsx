@@ -4,28 +4,34 @@
  * elegido y cambiarlo, ubicación y contacto, galería y las redes de `/config`.
  *
  * Sin sesión: un botón para entrar o crear cuenta; lo demás se ve igual.
- * «Borrar mi cuenta» lo exigen las tiendas (`DELETE /me`).
+ * «Borrar mi cuenta» lo exigen las tiendas (`DELETE /me`), igual que poder
+ * leer el aviso de privacidad y los términos desde la app (fase 7).
+ * Notificaciones dice cuántos avisos no ha leído.
  */
 
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { listarAvisos } from '../../src/api/avisos';
 import type { ApiError } from '../../src/api/client';
 import { Boton } from '../../src/components/boton';
 import { Aviso } from '../../src/components/estados';
 import { Fila } from '../../src/components/fila';
 import {
   Bed,
+  Bell,
   ChatCircleDots,
   Envelope,
   FacebookLogo,
+  FileText,
   Images,
   InstagramLogo,
   MapPin,
   Phone,
   Receipt,
+  ShieldCheck,
   ShoppingBag,
   SignIn,
   SignOut,
@@ -42,6 +48,7 @@ import { useSesion } from '../../src/cuenta/sesion';
 import { abrir } from '../../src/lib/abrir';
 import { useBarraClara } from '../../src/lib/barraClara';
 import { confirmar } from '../../src/lib/confirmar';
+import { useCarga } from '../../src/lib/useCarga';
 import { enlaceTelefono, enlaceWhatsApp, telefono } from '../../src/lib/formato';
 import { useConfig, useParador } from '../../src/parador/contexto';
 import { colors, GUTTER, radius, space } from '../../src/theme';
@@ -58,6 +65,16 @@ export default function Perfil() {
   const [error, setError] = useState<string | null>(null);
   const [borrada, setBorrada] = useState(false);
   useBarraClara();
+
+  // Cuántos avisos sin leer, al volver a esta pestaña.
+  const avisos = useCarga(cuenta ? `avisos:${cuenta.uuid}` : null, listarAvisos);
+  const recargarAvisos = avisos.recargar;
+  useFocusEffect(
+    useCallback(() => {
+      if (cuenta) recargarAvisos();
+    }, [cuenta, recargarAvisos]),
+  );
+  const sinLeer = avisos.data?.unread ?? 0;
 
   const redes: { icono: Icon; titulo: string; url: string }[] = [];
   if (c?.facebook) redes.push({ icono: FacebookLogo, titulo: 'Facebook', url: c.facebook });
@@ -139,6 +156,12 @@ export default function Perfil() {
             <Fila icono={ShoppingBag} titulo="Mis pedidos" onPress={() => router.navigate('/pedidos')} />
             <Fila icono={Bed} titulo="Mis reservaciones" detalle="Hotel" onPress={() => router.push('/reservaciones')} />
             <Fila icono={Receipt} titulo="Mis facturas" detalle="Pedir y bajar tus facturas" onPress={() => router.push('/facturas')} />
+            <Fila
+              icono={Bell}
+              titulo="Notificaciones"
+              detalle={sinLeer > 0 ? (sinLeer === 1 ? '1 aviso sin leer' : `${sinLeer} avisos sin leer`) : 'Tus avisos y si quieres promociones'}
+              onPress={() => router.push('/avisos')}
+            />
           </View>
         ) : null}
 
@@ -180,6 +203,14 @@ export default function Perfil() {
             ))}
           </View>
         ) : null}
+
+        <View style={{ gap: space[2] }}>
+          <Texto variante="etiqueta" tono="muted" style={{ marginBottom: space[1] }}>
+            Legal
+          </Texto>
+          <Fila icono={ShieldCheck} titulo="Aviso de privacidad" detalle="Qué datos usamos y para qué" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'privacidad' } })} />
+          <Fila icono={FileText} titulo="Términos y condiciones" onPress={() => router.push({ pathname: '/legal/[doc]', params: { doc: 'terminos' } })} />
+        </View>
 
         {cuenta ? (
           <View style={{ gap: space[2], paddingTop: space[2] }}>

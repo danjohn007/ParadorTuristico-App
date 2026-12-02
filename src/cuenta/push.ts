@@ -7,6 +7,9 @@
  * al pasar a «En preparación», a «Listo» y si el negocio cancela; y con
  * `{ type: 'reservation', reservation }` cuando recepción confirma o cancela, y
  * `{ type: 'invoice', invoice }` cuando la factura está lista o se rechaza.
+ * Fase 7: `{ type: 'promo', promotion, parador }` cuando el parador avisa de una
+ * promoción (solo a quien lo aceptó en Perfil → Notificaciones). Todos quedan
+ * también en Perfil → Notificaciones (`GET /avisos`).
  *
  * ⚠ No funciona en Expo Go, ni en emuladores, ni en la web, ni sin el
  *   `projectId` de EAS (`EAS_PROJECT_ID` en app.config.js, hoy vacío): hace
@@ -110,8 +113,11 @@ export async function darDeBajaAvisos(): Promise<void> {
 //  Al tocar un aviso
 // ---------------------------------------------------------------------------
 
-/** A dónde lleva cada aviso. Lo que no se conoce abre la pestaña de pedidos. */
-function abrir(data: Record<string, unknown> | undefined): void {
+/**
+ * A dónde lleva cada aviso, al tocar el push o en Perfil → Notificaciones.
+ * Lo que no se conoce abre la pestaña de pedidos.
+ */
+export function abrirAviso(data: Record<string, unknown> | undefined): void {
   if (data?.type === 'order' && typeof data.order === 'string' && data.order !== '') {
     router.push({ pathname: '/pedido/[uuid]', params: { uuid: data.order } });
     return;
@@ -124,6 +130,12 @@ function abrir(data: Record<string, unknown> | undefined): void {
 
   if (data?.type === 'reservation' && typeof data.reservation === 'string' && data.reservation !== '') {
     router.push({ pathname: '/reservacion/[uuid]', params: { uuid: data.reservation } });
+    return;
+  }
+
+  // Las promociones salen en el carrusel del Inicio.
+  if (data?.type === 'promo') {
+    router.navigate('/');
     return;
   }
 
@@ -140,7 +152,7 @@ function alTocar(r: Notifications.NotificationResponse | null): void {
   if (id === ultimoAbierto) return;
   ultimoAbierto = id;
 
-  abrir(r.notification.request.content.data as Record<string, unknown> | undefined);
+  abrirAviso(r.notification.request.content.data as Record<string, unknown> | undefined);
 }
 
 /**

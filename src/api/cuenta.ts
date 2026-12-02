@@ -43,7 +43,7 @@ export const reenviarCodigo = () => api.post<{ sent: boolean; already_verified: 
 
 export const yo = () => api.get<{ account: Account; needs_email_verification: boolean }>('/me');
 
-export const editarCuenta = (cambios: { full_name?: string; phone?: string; home_parador?: string }) =>
+export const editarCuenta = (cambios: { full_name?: string; phone?: string; home_parador?: string; promo_push?: boolean }) =>
   api.patch<{ account: Account }>('/me', cambios);
 
 /** Anonimiza la cuenta; sus pedidos se quedan sin su nombre. */
