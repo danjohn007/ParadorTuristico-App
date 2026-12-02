@@ -31,7 +31,7 @@ import { Aviso } from '../../../src/components/estados';
 import { Formulario } from '../../../src/components/formulario';
 import { Bed, HandCoins, MagnifyingGlass, Phone, Users, WhatsappLogo } from '../../../src/components/iconos';
 import { Imagen } from '../../../src/components/imagen';
-import { abrirPago, metodoValido, OpcionesPago } from '../../../src/components/pago';
+import { EN_APP, metodoValido, OpcionesPago } from '../../../src/components/pago';
 import { Texto } from '../../../src/components/texto';
 import { useSesion } from '../../../src/cuenta/sesion';
 import { abrir } from '../../../src/lib/abrir';
@@ -138,10 +138,10 @@ export default function Reservar() {
         ...(pideTelefono ? { phone: fono } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
-        ...(pagaEnLinea ? { payment_method: pago } : {}),
+        ...(pagaEnLinea ? { payment_method: pago, in_app: EN_APP } : {}),
       });
+      // Con pago en línea, la pantalla de la reservación abre el pago sola (`FaltaPago auto`).
       router.replace({ pathname: '/reservacion/[uuid]', params: { uuid: r.uuid, nueva: '1' } });
-      if (r.payment?.checkout_url) abrirPago(r.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
       if (!err.isNetwork) ref.current = Crypto.randomUUID();

@@ -4,9 +4,9 @@
  * productos, el negocio con «Llamar» y «Cancelar» mientras se pueda.
  *
  * Mientras esta pantalla está a la vista y el pedido sigue abierto, se vuelve
- * a pedir cada 20 s: el push puede no llegar (docs/03-API.md §4). Con tarjeta,
- * «Falta tu pago» reabre la página de Stripe, y al regresar a la app se pone
- * al día sola.
+ * a pedir cada 20 s: el push puede no llegar (docs/03-API.md §4). Con pago en
+ * línea, «Falta tu pago» abre el cobro dentro de la app (solo, si el pedido es
+ * nuevo) y al terminar se pone al día.
  */
 
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -111,7 +111,7 @@ function Detalle({ pedido: p, nuevo, recargar, actualizando }: { pedido: Order; 
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {p.payment ? <FaltaPago pago={p.payment} que="pedido" metodo={p.payment_method} /> : null}
+      {p.payment ? <FaltaPago pago={p.payment} que="pedido" metodo={p.payment_method} alTerminar={recargar} auto={nuevo} /> : null}
 
       {nuevo && p.status === 'received' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>

@@ -35,7 +35,7 @@ import { Campo } from '../src/components/campo';
 import { Contador } from '../src/components/contador';
 import { Aviso, Cargando } from '../src/components/estados';
 import { Formulario } from '../src/components/formulario';
-import { abrirPago, metodoValido, OpcionesPago } from '../src/components/pago';
+import { EN_APP, metodoValido, OpcionesPago } from '../src/components/pago';
 import { Check, Clock, Door, ForkKnife, HandCoins, NotePencil, ShoppingBag, ShoppingCart, Star, Storefront } from '../src/components/iconos';
 import type { Icon } from '../src/components/iconos';
 import { Imagen } from '../src/components/imagen';
@@ -146,13 +146,13 @@ export default function Carrito() {
         ...(entrega === 'room' ? { room_number: cuarto } : {}),
         ...(nota.trim() ? { notes: nota.trim() } : {}),
         client_ref: ref.current,
-        ...(pago !== 'in_store' ? { payment_method: pago } : {}),
+        ...(pago !== 'in_store' ? { payment_method: pago, in_app: EN_APP } : {}),
         ...(puntosUsados > 0 ? { points: puntosUsados } : {}),
       });
 
       carrito.vaciar();
+      // Con pago en línea, la pantalla del pedido abre el pago sola (`FaltaPago auto`).
       router.replace({ pathname: '/pedido/[uuid]', params: { uuid: pedido.uuid, nuevo: '1' } });
-      if (pedido.payment?.checkout_url) abrirPago(pedido.payment.checkout_url);
     } catch (e) {
       const err = e instanceof ApiError ? e : new ApiError(0, 'app_error', 'Algo salió mal. Inténtalo de nuevo.');
 

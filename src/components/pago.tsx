@@ -1,32 +1,29 @@
 /**
- * Pagar en línea (fase 4: tarjeta; 4b: PayPal): elegir cómo pagar, el aviso
- * de «Falta tu pago» con su botón, y ponerse al día al regresar de la página
- * de pago.
+ * Pagar en línea (fase 4: tarjeta; 4b: PayPal; 4c: sin salir de la app):
+ * elegir cómo pagar, el aviso de «Falta tu pago» con su botón, y ponerse al
+ * día al terminar.
  *
- * Se paga en la página de Stripe (Checkout) o de PayPal, en el navegador del teléfono, no
- * con un formulario dentro de la app: así no hace falta un build nuevo y los
- * datos de la tarjeta nunca pasan por nosotros. Stripe regresa a
- * `/pago/{uuid}` en el servidor, que trae el botón «Regresar a la app»
- * (`paradorsanpedro://pedido/…`). Si la persona regresa a mano, la pantalla se
- * pone al día sola al volver al frente (`useAlVolver`).
+ * Desde la 1.1.0 se paga dentro de la app (`src/lib/pagar`): la tarjeta en la
+ * hoja de Stripe que sube desde abajo, y PayPal en una ventana sobre la app
+ * que se cierra sola al terminar. Los datos de la tarjeta nunca pasan por
+ * nosotros. Al terminar se vuelve a pedir el pedido o la reservación: el
+ * servidor es el que dice si quedó pagado.
  */
 
-import { useEffect, useRef } from 'react';
-import { AppState, Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Platform, Pressable, View } from 'react-native';
 
 import type { Payment, PaymentMethod } from '../api/types';
-import { abrir } from '../lib/abrir';
 import { hora, pesos } from '../lib/formato';
+import { pagar } from '../lib/pagar';
 import { colors, radius, space } from '../theme';
 import { Boton } from './boton';
 import { CreditCard, HandCoins, PaypalLogo } from './iconos';
 import type { Icon } from './iconos';
 import { Texto } from './texto';
 
-/** Abre la página de pago (Stripe o PayPal). */
-export function abrirPago(url: string): void {
-  void abrir(url, 'la página de pago');
-}
+/** Lo que se manda al pedir o reservar para pagar dentro de la app (en la web, no). */
+export const EN_APP = Platform.OS === 'ios' || Platform.OS === 'android';
 
 const NOMBRE: Record<string, string> = { card: 'tarjeta', paypal: 'PayPal' };
 
@@ -110,10 +107,37 @@ function Opcion({ icono: IconoOpcion, titulo, detalle, activa, onPress }: { icon
   );
 }
 
-/** «Falta tu pago»: el botón que reabre la página de Stripe y hasta qué hora se puede. */
-export function FaltaPago({ pago, que, metodo }: { pago: Payment; que: string; metodo?: PaymentMethod }) {
-  if (pago.status !== 'pending' || !pago.checkout_url) return null;
-  const url = pago.checkout_url;
+/**
+ * «Falta tu pago»: el botón que abre el pago (hoja de Stripe o ventana de
+ * PayPal) y hasta qué hora se puede. Con `auto`, lo abre solo una vez al
+ * llegar (recién hecho el pedido o la reservación).
+ */
+export function FaltaPago({ pago, que, metodo, alTerminar, auto }: { pago: Payment; que: string; metodo?: PaymentMethod; alTerminar: () => void; auto?: boolean }) {
+  const [pagando, setPagando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const yaAbierto = useRef(false);
+  const pendiente = pago.status === 'pending' && (Boolean(pago.checkout_url) || pago.in_app_sheet === true);
+
+  const abrirPago = useCallback(async () => {
+    setError(null);
+    setPagando(true);
+    try {
+      const r = await pagar(pago);
+      if (r.tipo === 'error') setError(r.mensaje);
+    } finally {
+      setPagando(false);
+      alTerminar();
+    }
+  }, [pago, alTerminar]);
+
+  useEffect(() => {
+    if (auto && pendiente && !yaAbierto.current) {
+      yaAbierto.current = true;
+      void abrirPago();
+    }
+  }, [auto, pendiente, abrirPago]);
+
+  if (!pendiente) return null;
 
   return (
     <View style={{ gap: space[3], padding: space[4], borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.warning }}>
@@ -126,7 +150,17 @@ export function FaltaPago({ pago, que, metodo }: { pago: Payment; que: string; m
           </Texto>
         </View>
       </View>
-      <Boton titulo={`Pagar ${pesos(pago.amount_cents)} con ${NOMBRE[metodo ?? 'card'] ?? 'tarjeta'}`} icono={metodo === 'paypal' ? PaypalLogo : CreditCard} onPress={() => abrirPago(url)} />
+      {error ? (
+        <Texto variante="chico" tono="primary">
+          {error}
+        </Texto>
+      ) : null}
+      <Boton
+        titulo={`Pagar ${pesos(pago.amount_cents)} con ${NOMBRE[metodo ?? 'card'] ?? 'tarjeta'}`}
+        icono={metodo === 'paypal' ? PaypalLogo : CreditCard}
+        cargando={pagando}
+        onPress={() => void abrirPago()}
+      />
     </View>
   );
 }

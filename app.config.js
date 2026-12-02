@@ -86,6 +86,12 @@ module.exports = () => ({
     // Avisos de los pedidos (src/cuenta/push.ts). Sin `EAS_PROJECT_ID` no hay
     // token de push: la app no registra nada y sigue funcionando.
     ['expo-notifications', { color: ROJO, defaultChannel: 'default' }],
+    // 1.1.0: pagar sin salir de la app (src/lib/pagar.native.ts). La hoja de
+    // Stripe; Apple Pay necesita un Merchant ID (merchantIdentifier) y su
+    // certificado en Stripe, y Google Pay `enableGooglePay`: los dos apagados
+    // por ahora. expo-web-browser abre PayPal en una ventana sobre la app.
+    ['@stripe/stripe-react-native', { merchantIdentifier: [], enableGooglePay: false }],
+    'expo-web-browser',
     /*
       El splash nativo: carbón con el logotipo en blanco. Encima se monta la
       portada con la foto del parador (src/components/portada.tsx), del mismo

@@ -119,7 +119,7 @@ function Detalle({ reservacion: r, nueva, recargar, actualizando }: { reservacio
       contentContainerStyle={{ paddingHorizontal: GUTTER, paddingTop: space[2], paddingBottom: space[8], gap: space[6] }}
       refreshControl={<RefreshControl refreshing={actualizando} onRefresh={recargar} tintColor={colors.primary} colors={[colors.primary]} />}
     >
-      {r.payment ? <FaltaPago pago={r.payment} que="reservación" metodo={r.payment_method} /> : null}
+      {r.payment ? <FaltaPago pago={r.payment} que="reservación" metodo={r.payment_method} alTerminar={recargar} auto={nueva} /> : null}
 
       {nueva && r.status !== 'cancelled' && r.status !== 'pending_payment' ? (
         <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'center', padding: space[4], borderRadius: radius.card, backgroundColor: colors.surface }}>

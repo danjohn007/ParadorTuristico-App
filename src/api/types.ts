@@ -282,6 +282,18 @@ export interface Payment {
   checkout_url: string | null;
   expires_at: string | null;
   paid_at: string | null;
+  /** Fase 4c (servidor 0.8.1+): el pago, para `POST /pagos/{uuid}/hoja`. */
+  uuid?: string;
+  /** Fase 4c: se paga en la hoja de Stripe dentro de la app, no en `checkout_url`. */
+  in_app_sheet?: boolean;
+}
+
+/** `POST /pagos/{uuid}/hoja`: lo que abre la hoja de pago de Stripe. */
+export interface HojaDePago {
+  client_secret: string;
+  publishable_key: string;
+  merchant_name: string;
+  amount_cents: number;
 }
 
 export type Fulfillment = 'pickup' | 'room';
@@ -354,6 +366,8 @@ export interface NuevoPedido {
   points?: number;
   /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
   payment_method?: PaymentMethod;
+  /** Fase 4c: se paga dentro de la app (hoja de Stripe, o ventana que regresa sola). */
+  in_app?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -442,6 +456,8 @@ export interface NuevaReservacion {
   client_ref?: string;
   /** Por omisión `in_store`. Con `card` llega `payment.checkout_url`. */
   payment_method?: PaymentMethod;
+  /** Fase 4c: se paga dentro de la app. */
+  in_app?: boolean;
 }
 
 // ---------------------------------------------------------------------------
